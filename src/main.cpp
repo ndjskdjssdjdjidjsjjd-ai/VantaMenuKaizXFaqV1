@@ -2,7 +2,6 @@
 #include "MenuOverlay.hpp"
 #include <Geode/modify/CCDirector.hpp>
 #include <Geode/modify/MenuLayer.hpp>
-#include <filesystem>
 #include <memory>
 #include <string>
 
@@ -28,12 +27,11 @@ static void applyMenuBackgroundSetting(const std::string& theme) {
 }
 
 $on_mod(Loaded) {
-    listenForSettingChanges("bg-theme", [](std::shared_ptr<SettingV3>) {
-        std::string theme = Mod::get()->getSettingValue<std::string>("bg-theme");
-        applyMenuBackgroundSetting(theme);
+    listenForSettingChanges<std::string>("bg-theme", [](std::string value) {
+        applyMenuBackgroundSetting(value);
     });
 
-    listenForSettingChanges("custom-bg-image", [](std::shared_ptr<SettingV3>) {
+    listenForSettingChanges<std::string>("custom-bg-image", [](std::string) {
         if (Mod::get()->getSettingValue<std::string>("bg-theme") == "Custom Image") {
             applyMenuBackgroundSetting("Custom Image");
         }
