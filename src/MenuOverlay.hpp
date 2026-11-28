@@ -9,13 +9,6 @@ protected:
     cocos2d::CCLayerColor* m_panel = nullptr;
     cocos2d::CCNode* m_headerBar = nullptr;
 
-    // Live HUD Labels & Cheat Indicator Circle
-    cocos2d::CCLabelBMFont* m_fpsLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_cpsLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_accLabel = nullptr;
-    cocos2d::CCLabelBMFont* m_deathsLabel = nullptr;
-    cocos2d::CCDrawNode* m_cheatDot = nullptr;
-
     // Value Labels inside Menu Panel
     cocos2d::CCLabelBMFont* m_speedValLabel = nullptr;
     cocos2d::CCLabelBMFont* m_fpsValLabel = nullptr;
