@@ -37,7 +37,7 @@ bool MenuOverlay::init() {
 
     auto btnBg = CCDrawNode::create();
     btnBg->drawDot(ccp(22.f, 22.f), 21.f, { 0.07f, 0.07f, 0.13f, 0.94f });
-    btnBg->drawCircle(ccp(22.f, 22.f), 21.f, 0.f, 32, false, 1.5f, { 0.62f, 0.25f, 1.0f, 1.0f });
+    btnBg->drawCircle(ccp(22.f, 22.f), 21.f, { 0.62f, 0.25f, 1.0f, 1.0f }, 1.5f, { 0.62f, 0.25f, 1.0f, 1.0f }, 32);
     m_toggleBtn->addChild(btnBg);
 
     auto btnText = CCLabelBMFont::create("VM", "goldFont.fnt");
@@ -207,7 +207,7 @@ void MenuOverlay::buildPanel() {
     themeBtn->setPosition(ccp(214.f, 22.f));
     menu->addChild(themeBtn);
 
-    auto imgSpr = ButtonSprite::create("Pick Img", 58, true, "bigFont.fnt", "GJ_button_02.png", 20.f, 0.36f);
+    auto imgSpr = ButtonSprite::create("Custom BG", 64, true, "bigFont.fnt", "GJ_button_02.png", 20.f, 0.36f);
     auto imgBtn = CCMenuItemExt::createSpriteExtra(imgSpr, [this](auto) {
         openCustomImagePicker();
     });
@@ -268,17 +268,14 @@ void MenuOverlay::cycleTheme() {
 }
 
 void MenuOverlay::openCustomImagePicker() {
-    file::FilePickOptions options;
-    options.filters.push_back({ "Images", { "*.png", "*.jpg", "*.jpeg" } });
-    file::pick(file::PickMode::OpenFile, options).listen([this](Result<std::filesystem::path>* res) {
-        if (res && res->isOk()) {
-            auto path = res->unwrap();
-            Mod::get()->setSettingValue<std::filesystem::path>("custom-bg-image", path);
-            Mod::get()->setSettingValue<std::string>("bg-theme", std::string("Custom Image"));
-            refreshLabels();
-            FLAlertLayer::create("Custom Background", "Custom background image selected! Open or re-enter Main Menu to see it.", "OK")->show();
-        }
-    });
+    Mod::get()->setSettingValue<std::string>("bg-theme", std::string("Custom Image"));
+    refreshLabels();
+    auto curPath = Mod::get()->getSettingValue<std::string>("custom-bg-image");
+    FLAlertLayer::create(
+        "Custom Background",
+        fmt::format("Theme switched to <cy>Custom Image</c>.\nSet your image path in Geode Mod Settings (<cg>Custom Background Image Path</c>).\nCurrent path: <cy>{}</c>", curPath.empty() ? "(none)" : curPath),
+        "OK"
+    )->show();
 }
 
 void MenuOverlay::togglePanel() {
@@ -353,7 +350,7 @@ void MenuOverlay::update(float dt) {
                 ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f }
                 : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f };
             m_cheatDot->drawDot(ccp(0.f, 0.f), 5.5f, dotColor);
-            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, 0.f, 16, false, 1.f, { 1.f, 1.f, 1.f, 0.85f });
+            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, { 1.f, 1.f, 1.f, 0.85f }, 1.f, { 1.f, 1.f, 1.f, 0.85f }, 16);
         }
     }
 }
