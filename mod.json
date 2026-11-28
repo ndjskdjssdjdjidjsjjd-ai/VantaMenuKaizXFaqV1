@@ -3,13 +3,14 @@
 	"gd": {
 		"win": "2.209",
 		"android": "2.209",
-		"mac": "2.209"
+		"mac": "2.209",
+		"ios": "2.209"
 	},
 	"id": "kaiz.vantamenukaizxfaqv1",
 	"name": "VantaMenuKaizXFaqV1",
 	"version": "v1.0.0",
 	"developers": ["Kaiz", "Faq"],
-	"description": "Custom mod menu by Kaiz & Faq for GD 2.209 featuring Noclip, Speed/FPS Changer, Hitbox Trail, HUD Labels, and Animated Backgrounds.",
+	"description": "Custom mod menu by Kaiz & Faq for GD 2.209 across all platforms with Noclip, Speed/FPS Changer, Hitbox Trail, HUD Labels, and Animated Backgrounds.",
 	"settings": {
 		"hide-menu-both-ways": {
 			"name": "Hide Menu Both Ways",
@@ -26,7 +27,7 @@
 		},
 		"custom-bg-image": {
 			"name": "Custom Background Image",
-			"description": "Pick an image (.png/.jpg) from your device files when Theme is set to Custom Image.",
+			"description": "Pick an image (.png/.jpg/.jpeg) from your device files when Theme is set to Custom Image.",
 			"type": "file",
 			"default": "",
 			"control": {
