@@ -18,7 +18,7 @@ bool HitboxTrail::init() {
     if (!CCNode::init()) return false;
 
     m_drawNode = CCDrawNode::create();
-    this->addChild(m_drawNode);
+    this->addChild(m_drawNode, 999);
     this->scheduleUpdate();
     return true;
 }
@@ -70,14 +70,17 @@ void HitboxTrail::update(float dt) {
         return;
     }
 
-    if (!m_frozenOnDeath && !state.hitboxTrail) {
-        if (!m_samples.empty()) {
-            clearTrail();
-        }
+    if (m_frozenOnDeath) {
+        redraw();
         return;
     }
 
-    if (!m_frozenOnDeath && state.hitboxTrail && playLayer->m_player1) {
+    if (!state.hitboxTrail) {
+        if (m_drawNode) m_drawNode->clear();
+        return;
+    }
+
+    if (playLayer->m_player1) {
         recordPlayer(playLayer->m_player1);
     }
 
@@ -99,25 +102,26 @@ void HitboxTrail::redraw() {
     size_t count = m_samples.size();
     for (size_t i = 0; i < count; ++i) {
         float fade = static_cast<float>(i + 1) / static_cast<float>(count);
-        ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, trailCol.a * fade };
+        ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, std::max(0.25f, trailCol.a * fade) };
 
         if (i + 1 < count) {
-            m_drawNode->drawSegment(m_samples[i].pos, m_samples[i + 1].pos, 1.75f, segCol);
+            m_drawNode->drawSegment(m_samples[i].pos, m_samples[i + 1].pos, 2.0f, segCol);
         }
 
         bool isLast = (i + 1 == count);
-        if (isLast || (i % 4 == 0)) {
+        if (isLast || (i % 3 == 0)) {
             const auto& r = m_samples[i].box;
-            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 0.95f : (0.35f * fade) };
+            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 1.0f : (0.45f * fade) };
             CCPoint bl = ccp(r.getMinX(), r.getMinY());
             CCPoint br = ccp(r.getMaxX(), r.getMinY());
             CCPoint tr = ccp(r.getMaxX(), r.getMaxY());
             CCPoint tl = ccp(r.getMinX(), r.getMaxY());
 
-            m_drawNode->drawSegment(bl, br, 1.f, hbCol);
-            m_drawNode->drawSegment(br, tr, 1.f, hbCol);
-            m_drawNode->drawSegment(tr, tl, 1.f, hbCol);
-            m_drawNode->drawSegment(tl, bl, 1.f, hbCol);
+            float thick = isLast ? 1.8f : 1.1f;
+            m_drawNode->drawSegment(bl, br, thick, hbCol);
+            m_drawNode->drawSegment(br, tr, thick, hbCol);
+            m_drawNode->drawSegment(tr, tl, thick, hbCol);
+            m_drawNode->drawSegment(tl, bl, thick, hbCol);
         }
     }
 }
