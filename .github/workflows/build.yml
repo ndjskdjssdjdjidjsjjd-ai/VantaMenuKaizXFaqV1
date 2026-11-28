@@ -64,7 +64,7 @@ jobs:
         id: combine
         uses: geode-sdk/build-geode-mod/combine@main
         with:
-          paths: artifacts/*/*.geode
+          path: artifacts
 
       - name: Upload Combined .geode Artifact
         uses: actions/upload-artifact@v4
