@@ -22,12 +22,11 @@ bool MenuOverlay::init() {
     auto winSize = CCDirector::sharedDirector()->getWinSize();
     auto& state = ModState::get();
 
-    // Ensure initial positions fit current viewport
     if (state.buttonPos.x <= 0.f || state.buttonPos.y <= 0.f) {
-        state.buttonPos = { 45.f, winSize.height * 0.5f };
+        state.buttonPos = ccp(45.f, winSize.height * 0.5f);
     }
     if (state.windowPos.x <= 0.f || state.windowPos.y <= 0.f) {
-        state.windowPos = { winSize.width * 0.5f, winSize.height * 0.5f };
+        state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
     }
 
     // 1. Movable Floating Toggle Button
@@ -37,13 +36,13 @@ bool MenuOverlay::init() {
     m_toggleBtn->setPosition(state.buttonPos);
 
     auto btnBg = CCDrawNode::create();
-    btnBg->drawDot({ 22.f, 22.f }, 21.f, { 0.07f, 0.07f, 0.13f, 0.94f });
-    btnBg->drawCircle({ 22.f, 22.f }, 21.f, 0.f, 32, false, 1.5f, { 0.62f, 0.25f, 1.0f, 1.0f });
+    btnBg->drawDot(ccp(22.f, 22.f), 21.f, { 0.07f, 0.07f, 0.13f, 0.94f });
+    btnBg->drawCircle(ccp(22.f, 22.f), 21.f, 0.f, 32, false, 1.5f, { 0.62f, 0.25f, 1.0f, 1.0f });
     m_toggleBtn->addChild(btnBg);
 
     auto btnText = CCLabelBMFont::create("VM", "goldFont.fnt");
     btnText->setScale(0.55f);
-    btnText->setPosition({ 22.f, 23.f });
+    btnText->setPosition(ccp(22.f, 23.f));
     m_toggleBtn->addChild(btnText);
     this->addChild(m_toggleBtn, 100);
 
@@ -52,31 +51,31 @@ bool MenuOverlay::init() {
     float hudY = winSize.height - 14.f;
 
     m_cheatDot = CCDrawNode::create();
-    m_cheatDot->setPosition({ hudX + 5.f, hudY - 4.f });
+    m_cheatDot->setPosition(ccp(hudX + 5.f, hudY - 4.f));
     this->addChild(m_cheatDot, 90);
 
     m_fpsLabel = CCLabelBMFont::create("FPS: 60", "bigFont.fnt");
     m_fpsLabel->setAnchorPoint({ 0.f, 1.f });
     m_fpsLabel->setScale(0.32f);
-    m_fpsLabel->setPosition({ hudX + 16.f, hudY });
+    m_fpsLabel->setPosition(ccp(hudX + 16.f, hudY));
     this->addChild(m_fpsLabel, 90);
 
     m_cpsLabel = CCLabelBMFont::create("CPS: 0", "bigFont.fnt");
     m_cpsLabel->setAnchorPoint({ 0.f, 1.f });
     m_cpsLabel->setScale(0.32f);
-    m_cpsLabel->setPosition({ hudX, hudY - 14.f });
+    m_cpsLabel->setPosition(ccp(hudX, hudY - 14.f));
     this->addChild(m_cpsLabel, 90);
 
     m_accLabel = CCLabelBMFont::create("Noclip Acc: 100.00%", "bigFont.fnt");
     m_accLabel->setAnchorPoint({ 0.f, 1.f });
     m_accLabel->setScale(0.32f);
-    m_accLabel->setPosition({ hudX, hudY - 28.f });
+    m_accLabel->setPosition(ccp(hudX, hudY - 28.f));
     this->addChild(m_accLabel, 90);
 
     m_deathsLabel = CCLabelBMFont::create("Noclip Deaths: 0", "bigFont.fnt");
     m_deathsLabel->setAnchorPoint({ 0.f, 1.f });
     m_deathsLabel->setScale(0.32f);
-    m_deathsLabel->setPosition({ hudX, hudY - 42.f });
+    m_deathsLabel->setPosition(ccp(hudX, hudY - 42.f));
     this->addChild(m_deathsLabel, 90);
 
     // 3. Movable Mod Menu Panel
@@ -104,28 +103,26 @@ void MenuOverlay::buildPanel() {
     m_panel->setPosition(state.windowPos);
     m_panel->setVisible(state.menuOpen);
 
-    // Panel Border
     auto border = CCDrawNode::create();
-    CCPoint rect[4] = { { 0.f, 0.f }, { PANEL_W, 0.f }, { PANEL_W, PANEL_H }, { 0.f, PANEL_H } };
+    CCPoint rect[4] = { ccp(0.f, 0.f), ccp(PANEL_W, 0.f), ccp(PANEL_W, PANEL_H), ccp(0.f, PANEL_H) };
     border->drawPolygon(rect, 4, { 0.f, 0.f, 0.f, 0.f }, 1.5f, { 0.62f, 0.25f, 1.0f, 1.0f });
     m_panel->addChild(border, 5);
 
-    // Draggable Header Bar
     m_headerBar = CCNode::create();
     m_headerBar->setContentSize({ PANEL_W, 28.f });
-    m_headerBar->setPosition({ 0.f, PANEL_H - 28.f });
+    m_headerBar->setPosition(ccp(0.f, PANEL_H - 28.f));
 
     auto headerBg = CCLayerColor::create({ 42, 20, 74, 255 }, PANEL_W, 28.f);
     m_headerBar->addChild(headerBg);
 
     auto title = CCLabelBMFont::create("VantaMenu Kaiz x Faq v1 (Drag Both Ways)", "goldFont.fnt");
     title->setScale(0.42f);
-    title->setPosition({ PANEL_W * 0.5f, 14.f });
+    title->setPosition(ccp(PANEL_W * 0.5f, 14.f));
     m_headerBar->addChild(title);
     m_panel->addChild(m_headerBar, 2);
 
     auto menu = CCMenu::create();
-    menu->setPosition({ 0.f, 0.f });
+    menu->setPosition(ccp(0.f, 0.f));
     m_panel->addChild(menu, 3);
 
     auto addToggle = [&](const char* name, bool* target, float x, float y) {
@@ -136,24 +133,22 @@ void MenuOverlay::buildPanel() {
             *target = !sender->isToggled();
         });
         toggler->toggle(*target);
-        toggler->setPosition({ x, y });
+        toggler->setPosition(ccp(x, y));
         menu->addChild(toggler);
 
         auto lbl = CCLabelBMFont::create(name, "chatFont.fnt");
         lbl->setAnchorPoint({ 0.f, 0.5f });
         lbl->setScale(0.6f);
-        lbl->setPosition({ x + 23.f, y });
+        lbl->setPosition(ccp(x + 23.f, y));
         m_panel->addChild(lbl);
     };
 
-    // Left Column: Gameplay & Visual Toggles
     addToggle("Noclip", &state.noclip, 24.f, 202.f);
     addToggle("No Orb Death", &state.noOrbDeath, 24.f, 176.f);
     addToggle("Unlock Icons", &state.unlockIcons, 24.f, 150.f);
     addToggle("Hitbox Trail", &state.hitboxTrail, 24.f, 124.f);
     addToggle("Cheat Circle", &state.cheatIndicator, 24.f, 98.f);
 
-    // Right Column: HUD Labels & FPS Bypass
     addToggle("FPS Label", &state.showFpsLabel, 190.f, 202.f);
     addToggle("CPS Label", &state.showCpsLabel, 190.f, 176.f);
     addToggle("Noclip Acc", &state.showNoclipAccLabel, 190.f, 150.f);
@@ -168,23 +163,22 @@ void MenuOverlay::buildPanel() {
             onMinus();
             refreshLabels();
         });
-        minusBtn->setPosition({ x, y });
+        minusBtn->setPosition(ccp(x, y));
         menu->addChild(minusBtn);
 
         *outLbl = CCLabelBMFont::create("", "chatFont.fnt");
         (*outLbl)->setScale(0.52f);
-        (*outLbl)->setPosition({ x + 54.f, y });
+        (*outLbl)->setPosition(ccp(x + 54.f, y));
         m_panel->addChild(*outLbl);
 
         auto plusBtn = CCMenuItemExt::createSpriteExtra(plusSpr, [this, onPlus](auto) {
             onPlus();
             refreshLabels();
         });
-        plusBtn->setPosition({ x + 108.f, y });
+        plusBtn->setPosition(ccp(x + 108.f, y));
         menu->addChild(plusBtn);
     };
 
-    // Row 1 Controls: Speed Changer & FPS Changer
     addStepper(22.f, 66.f, &m_speedValLabel,
         [&]() { state.speed = std::max(0.1f, std::round((state.speed - 0.1f) * 10.f) / 10.f); },
         [&]() { state.speed = std::min(5.0f, std::round((state.speed + 0.1f) * 10.f) / 10.f); }
@@ -195,7 +189,6 @@ void MenuOverlay::buildPanel() {
         [&]() { state.targetFps = std::min(360, state.targetFps + 30); applyFpsSetting(); }
     );
 
-    // Row 2 Controls: Custom Respawn Time, BG Theme Cycle & Custom Image Picker
     addStepper(22.f, 30.f, &m_respawnValLabel,
         [&]() { state.respawnTime = std::max(0.0f, std::round((state.respawnTime - 0.1f) * 10.f) / 10.f); },
         [&]() { state.respawnTime = std::min(5.0f, std::round((state.respawnTime + 0.1f) * 10.f) / 10.f); }
@@ -203,7 +196,7 @@ void MenuOverlay::buildPanel() {
 
     m_themeValLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_themeValLabel->setScale(0.48f);
-    m_themeValLabel->setPosition({ 245.f, 44.f });
+    m_themeValLabel->setPosition(ccp(245.f, 44.f));
     m_panel->addChild(m_themeValLabel);
 
     auto themeSpr = ButtonSprite::create("BG Theme", 62, true, "bigFont.fnt", "GJ_button_05.png", 20.f, 0.36f);
@@ -211,14 +204,14 @@ void MenuOverlay::buildPanel() {
         cycleTheme();
         refreshLabels();
     });
-    themeBtn->setPosition({ 214.f, 22.f });
+    themeBtn->setPosition(ccp(214.f, 22.f));
     menu->addChild(themeBtn);
 
     auto imgSpr = ButtonSprite::create("Pick Img", 58, true, "bigFont.fnt", "GJ_button_02.png", 20.f, 0.36f);
     auto imgBtn = CCMenuItemExt::createSpriteExtra(imgSpr, [this](auto) {
         openCustomImagePicker();
     });
-    imgBtn->setPosition({ 292.f, 22.f });
+    imgBtn->setPosition(ccp(292.f, 22.f));
     menu->addChild(imgBtn);
 
     refreshLabels();
@@ -299,7 +292,6 @@ void MenuOverlay::togglePanel() {
 void MenuOverlay::update(float dt) {
     auto& state = ModState::get();
 
-    // Geode Setting: Hide Menu Both Ways
     bool hideBothWays = Mod::get()->getSettingValue<bool>("hide-menu-both-ways");
     if (hideBothWays) {
         if (m_toggleBtn) m_toggleBtn->setVisible(false);
@@ -309,13 +301,11 @@ void MenuOverlay::update(float dt) {
         if (m_panel) m_panel->setVisible(state.menuOpen);
     }
 
-    // Smooth FPS reading
     if (dt > 0.0001f) {
         float instantFps = 1.0f / dt;
         state.currentFps = state.currentFps * 0.9f + instantFps * 0.1f;
     }
 
-    // Rolling 1-second CPS window
     using namespace std::chrono;
     double now = duration<double>(steady_clock::now().time_since_epoch()).count();
     while (!state.clickTimestamps.empty() && (now - state.clickTimestamps.front()) > 1.0) {
@@ -362,8 +352,8 @@ void MenuOverlay::update(float dt) {
             ccColor4F dotColor = state.isCheating()
                 ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f }
                 : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f };
-            m_cheatDot->drawDot({ 0.f, 0.f }, 5.5f, dotColor);
-            m_cheatDot->drawCircle({ 0.f, 0.f }, 5.5f, 0.f, 16, false, 1.f, { 1.f, 1.f, 1.f, 0.85f });
+            m_cheatDot->drawDot(ccp(0.f, 0.f), 5.5f, dotColor);
+            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, 0.f, 16, false, 1.f, { 1.f, 1.f, 1.f, 0.85f });
         }
     }
 }
@@ -376,7 +366,6 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     m_hasMoved = false;
     m_dragTarget = DragTarget::None;
 
-    // Way 1: Floating toggle button
     if (m_toggleBtn && m_toggleBtn->isVisible()) {
         if (m_toggleBtn->boundingBox().containsPoint(loc)) {
             m_dragTarget = DragTarget::Button;
@@ -385,7 +374,6 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
         }
     }
 
-    // Way 2: Mod menu panel (header bar or outer edge drag)
     if (m_panel && m_panel->isVisible()) {
         if (m_panel->boundingBox().containsPoint(loc)) {
             auto localInPanel = m_panel->convertToNodeSpace(loc);
