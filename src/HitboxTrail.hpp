@@ -1,7 +1,6 @@
 #pragma once
 #include <Geode/Geode.hpp>
 #include <deque>
-#include <vector>
 
 struct TrailSample {
     cocos2d::CCPoint pos;
