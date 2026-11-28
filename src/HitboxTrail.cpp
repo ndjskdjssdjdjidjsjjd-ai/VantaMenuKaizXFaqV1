@@ -1,148 +1,123 @@
+#include "HitboxTrail.hpp"
 #include "ModState.hpp"
-#include <Geode/modify/PlayLayer.hpp>
 #include <algorithm>
-#include <cmath>
 
 using namespace geode::prelude;
 
-class $modify(VantaHitboxTrailLayer, PlayLayer) {
-    struct Fields {
-        CCDrawNode* m_trailNode = nullptr;
-    };
+HitboxTrail* HitboxTrail::create() {
+    auto ret = new HitboxTrail();
+    if (ret && ret->init()) {
+        ret->autorelease();
+        return ret;
+    }
+    CC_SAFE_DELETE(ret);
+    return nullptr;
+}
 
-    bool init(GJGameLevel* level, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, dontCreateObjects)) return false;
+bool HitboxTrail::init() {
+    if (!CCNode::init()) return false;
 
-        m_fields->m_trailNode = CCDrawNode::create();
-        if (m_objectLayer) {
-            m_objectLayer->addChild(m_fields->m_trailNode, 1500);
-        }
-        return true;
+    m_drawNode = CCDrawNode::create();
+    this->addChild(m_drawNode);
+    this->scheduleUpdate();
+    return true;
+}
+
+void HitboxTrail::recordPlayer(PlayerObject* player) {
+    if (!player) return;
+
+    auto& state = ModState::get();
+    size_t maxFrames = static_cast<size_t>(std::clamp(state.maxTrailFrames, 1, 1000));
+
+    TrailSample sample;
+    sample.pos = player->getPosition();
+    sample.box = player->getObjectRect();
+
+    m_samples.push_back(sample);
+    while (m_samples.size() > maxFrames) {
+        m_samples.pop_front();
+    }
+}
+
+void HitboxTrail::onPlayerDeath(PlayerObject* player) {
+    auto& state = ModState::get();
+    if (!state.trailOnDeath && !state.hitboxTrail) return;
+
+    if (player) {
+        recordPlayer(player);
     }
 
-    void drawRotatedBox(CCDrawNode* node, const CCRect& rect, float rotDeg, ccColor4F fill, float borderW, ccColor4F border) {
-        float cx = rect.getMidX();
-        float cy = rect.getMidY();
-        float hw = rect.size.width * 0.5f;
-        float hh = rect.size.height * 0.5f;
+    m_frozenOnDeath = true;
+    redraw();
+}
 
-        float rad = -rotDeg * (3.14159265f / 180.f);
-        float c = std::cos(rad);
-        float s = std::sin(rad);
+void HitboxTrail::clearTrail() {
+    m_samples.clear();
+    m_frozenOnDeath = false;
+    if (m_drawNode) {
+        m_drawNode->clear();
+    }
+}
 
-        CCPoint local[4] = { ccp(-hw, -hh), ccp(hw, -hh), ccp(hw, hh), ccp(-hw, hh) };
-        CCPoint world[4];
-        for (int i = 0; i < 4; ++i) {
-            world[i].x = cx + (local[i].x * c - local[i].y * s);
-            world[i].y = cy + (local[i].x * s + local[i].y * c);
+void HitboxTrail::update(float dt) {
+    auto& state = ModState::get();
+    auto playLayer = PlayLayer::get();
+
+    if (!playLayer) {
+        if (!m_samples.empty()) {
+            clearTrail();
         }
-        node->drawPolygon(world, 4, fill, borderW, border);
+        return;
     }
 
-    void postUpdate(float dt) {
-        PlayLayer::postUpdate(dt);
-
-        auto& state = ModState::get();
-        auto node = m_fields->m_trailNode;
-        if (!node) return;
-
-        node->clear();
-
-        bool shouldRecord = state.hitboxTrail || state.trailOnDeath;
-        bool shouldDraw = state.hitboxTrail || (state.trailOnDeath && state.showingDeathTrail);
-
-        if (!shouldRecord && !shouldDraw) {
-            state.player1Trail.clear();
-            state.player2Trail.clear();
-            return;
+    if (!m_frozenOnDeath && !state.hitboxTrail) {
+        if (!m_samples.empty()) {
+            clearTrail();
         }
-
-        size_t maxFrames = static_cast<size_t>(std::clamp(state.maxTrailFrames, 1, 1000));
-
-        auto recordPlayer = [&](PlayerObject* player, std::deque<TrailPoint>& trail) {
-            if (!player || !player->isVisible()) return;
-            CCRect box = player->getObjectRect();
-            if (box.size.width <= 0.f || box.size.height <= 0.f) return;
-
-            trail.push_back({ box, player->getRotation(), player->m_isSideways, 1.0f });
-            while (trail.size() > maxFrames) {
-                trail.pop_front();
-            }
-        };
-
-        // Keep recording up to death so trailOnDeath captures the exact path into the hazard
-        if (shouldRecord && !state.showingDeathTrail) {
-            recordPlayer(m_player1, state.player1Trail);
-            if (m_gameState.m_isDualMode) {
-                recordPlayer(m_player2, state.player2Trail);
-            } else {
-                state.player2Trail.clear();
-            }
-        }
-
-        if (!shouldDraw) return;
-
-        ccColor4F trailCol = state.getTrailColor();
-        ccColor4F outCol = state.getOutsideHitboxColor();
-        ccColor4F inCol = state.getInsideHitboxColor();
-
-        float deathScale = state.showingDeathTrail
-            ? std::clamp(state.deathTrailTimer / 1.8f, 0.0f, 1.0f)
-            : 1.0f;
-
-        auto renderTrail = [&](const std::deque<TrailPoint>& trail, float hueShift) {
-            size_t n = trail.size();
-            for (size_t i = 0; i < n; ++i) {
-                float progress = static_cast<float>(i + 1) / static_cast<float>(n);
-                float alpha = progress * progress * deathScale;
-
-                const auto& pt = trail[i];
-                float r = std::clamp(trailCol.r + hueShift, 0.f, 1.f);
-                float g = trailCol.g;
-                float b = std::clamp(trailCol.b - hueShift, 0.f, 1.f);
-
-                // 1. Custom Trail Segment
-                drawRotatedBox(
-                    node, pt.rect, pt.rotation,
-                    { r, g, b, alpha * 0.24f },
-                    1.1f * progress,
-                    { r, g, b, alpha * 0.85f }
-                );
-
-                // 2. Custom Outside Hitbox Glow & Border
-                CCRect outerRect(
-                    pt.rect.origin.x - 2.5f,
-                    pt.rect.origin.y - 2.5f,
-                    pt.rect.size.width + 5.f,
-                    pt.rect.size.height + 5.f
-                );
-                drawRotatedBox(
-                    node, outerRect, pt.rotation,
-                    { outCol.r, outCol.g, outCol.b, alpha * 0.14f },
-                    0.9f * progress,
-                    { outCol.r, outCol.g, outCol.b, alpha * 0.75f }
-                );
-
-                // 3. Custom Inside Hitbox Core on Recent Frames
-                size_t coreWindow = std::min<size_t>(18, n);
-                if (i + coreWindow >= n) {
-                    CCRect innerRect(
-                        pt.rect.origin.x + pt.rect.size.width * 0.25f,
-                        pt.rect.origin.y + pt.rect.size.height * 0.25f,
-                        pt.rect.size.width * 0.5f,
-                        pt.rect.size.height * 0.5f
-                    );
-                    drawRotatedBox(
-                        node, innerRect, pt.rotation,
-                        { inCol.r, inCol.g, inCol.b, alpha * 0.38f },
-                        0.8f,
-                        { inCol.r, inCol.g, inCol.b, alpha * 0.92f }
-                    );
-                }
-            }
-        };
-
-        renderTrail(state.player1Trail, 0.0f);
-        renderTrail(state.player2Trail, 0.15f);
+        return;
     }
-};
+
+    if (!m_frozenOnDeath && state.hitboxTrail && playLayer->m_player1) {
+        recordPlayer(playLayer->m_player1);
+    }
+
+    redraw();
+}
+
+void HitboxTrail::redraw() {
+    if (!m_drawNode) return;
+    m_drawNode->clear();
+
+    auto& state = ModState::get();
+    bool shouldDraw = state.hitboxTrail || (m_frozenOnDeath && state.trailOnDeath);
+    if (!shouldDraw || m_samples.empty()) return;
+
+    const auto& presets = ModState::getColorPresets();
+    ccColor4F trailCol = presets[std::clamp(state.trailColorIdx, 0, 7)].color;
+    ccColor4F boxCol = presets[std::clamp(state.outsideHitboxColorIdx, 0, 7)].color;
+
+    size_t count = m_samples.size();
+    for (size_t i = 0; i < count; ++i) {
+        float fade = static_cast<float>(i + 1) / static_cast<float>(count);
+        ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, trailCol.a * fade };
+
+        if (i + 1 < count) {
+            m_drawNode->drawSegment(m_samples[i].pos, m_samples[i + 1].pos, 1.75f, segCol);
+        }
+
+        bool isLast = (i + 1 == count);
+        if (isLast || (i % 4 == 0)) {
+            const auto& r = m_samples[i].box;
+            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 0.95f : (0.35f * fade) };
+            CCPoint bl = ccp(r.getMinX(), r.getMinY());
+            CCPoint br = ccp(r.getMaxX(), r.getMinY());
+            CCPoint tr = ccp(r.getMaxX(), r.getMaxY());
+            CCPoint tl = ccp(r.getMinX(), r.getMaxY());
+
+            m_drawNode->drawSegment(bl, br, 1.f, hbCol);
+            m_drawNode->drawSegment(br, tr, 1.f, hbCol);
+            m_drawNode->drawSegment(tr, tl, 1.f, hbCol);
+            m_drawNode->drawSegment(tl, bl, 1.f, hbCol);
+        }
+    }
+}
