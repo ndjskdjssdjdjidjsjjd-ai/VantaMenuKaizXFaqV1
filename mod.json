@@ -26,19 +26,10 @@
 			"one-of": ["None", "Summer", "Winter", "Spring", "Fire", "Galaxy", "Custom Image"]
 		},
 		"custom-bg-image": {
-			"name": "Custom Background Image",
-			"description": "Pick an image (.png/.jpg/.jpeg) from your device files when Theme is set to Custom Image.",
-			"type": "file",
-			"default": "",
-			"control": {
-				"dialog": "open",
-				"filters": [
-					{
-						"files": ["*.png", "*.jpg", "*.jpeg"],
-						"description": "Images"
-					}
-				]
-			}
+			"name": "Custom Background Image Path",
+			"description": "File path to a custom .png/.jpg/.jpeg image when Theme is set to Custom Image.",
+			"type": "string",
+			"default": ""
 		}
 	}
 }
