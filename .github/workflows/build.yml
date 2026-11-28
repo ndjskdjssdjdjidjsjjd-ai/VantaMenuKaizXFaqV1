@@ -54,21 +54,16 @@ jobs:
     name: Combine All Platforms (.geode)
     needs: [ build ]
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
     steps:
-      - name: Download All Platform Builds
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
       - name: Combine into Universal .geode
         id: combine
         uses: geode-sdk/build-geode-mod/combine@main
-        with:
-          path: artifacts
 
       - name: Upload Combined .geode Artifact
         uses: actions/upload-artifact@v4
         with:
           name: VantaMenuKaizXFaqV1-Universal
-          path: ${{ steps.combine.outputs.output }}
+          path: "*.geode"
           
