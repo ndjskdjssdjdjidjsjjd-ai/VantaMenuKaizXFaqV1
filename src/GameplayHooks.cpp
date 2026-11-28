@@ -148,10 +148,8 @@ class $modify(VantaLevelInfoLayer, LevelInfoLayer) {
         }
 
         // Auto Song Download for custom songs
-        if (state.autoSongDownload && level && level->m_songID > 0 && m_songWidget) {
-            if (!m_songWidget->m_hasSong) {
-                m_songWidget->downloadSong();
-            }
+        if (state.autoSongDownload && level && level->m_songID > 0) {
+            MusicDownloadManager::sharedState()->downloadSong(level->m_songID);
         }
 
         return true;
