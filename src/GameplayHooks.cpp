@@ -13,9 +13,9 @@ class $modify(VantaPlayLayer, PlayLayer) {
         bool m_collidedThisFrame = false;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         ModState::get().resetRunStats();
-        return PlayLayer::init(level, useReplay, dontCreateObjects);
+        return PlayLayer::init(level, dontCreateObjects);
     }
 
     void resetLevel() {
