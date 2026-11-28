@@ -20,6 +20,10 @@ protected:
     cocos2d::CCLabelBMFont* m_speedValLabel = nullptr;
     cocos2d::CCLabelBMFont* m_fpsValLabel = nullptr;
     cocos2d::CCLabelBMFont* m_respawnValLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_trailColLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_outColLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_inColLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_spLabel = nullptr;
     cocos2d::CCLabelBMFont* m_themeValLabel = nullptr;
 
     // Dragging State for Both Ways (Button & Panel)
@@ -34,6 +38,7 @@ protected:
     void buildPanel();
     void refreshLabels();
     void clampPositionsToScreen();
+    void switchStartPos(int delta);
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
     void ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
