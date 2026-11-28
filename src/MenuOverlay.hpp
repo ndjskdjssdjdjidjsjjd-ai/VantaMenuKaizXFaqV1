@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-class MenuOverlay : public cocos2d::CCLayer, public CCTextInputDelegate {
+class MenuOverlay : public cocos2d::CCLayer, public TextInputDelegate {
 protected:
     cocos2d::CCNode* m_toggleBtn = nullptr;
     cocos2d::CCLayerColor* m_panel = nullptr;
