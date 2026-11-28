@@ -1,4 +1,4 @@
-name: Build Geode Mod
+name: Build Geode Mod (All Platforms)
 
 on:
   push:
@@ -9,27 +9,66 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.platform }})
-    runs-on: ubuntu-latest
+    name: Build (${{ matrix.config.name }})
+    runs-on: ${{ matrix.config.os }}
     strategy:
       fail-fast: false
       matrix:
-        platform: [android64, win]
+        config:
+          - name: Win64
+            os: windows-latest
+            target: Win64
+          - name: MacOS
+            os: macos-latest
+            target: MacOS
+          - name: iOS
+            os: macos-latest
+            target: iOS
+          - name: Android64
+            os: ubuntu-latest
+            target: Android64
+          - name: Android32
+            os: ubuntu-latest
+            target: Android32
 
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
 
-      - name: Setup Geode SDK & Build
+      - name: Build Geode Mod
+        id: build
         uses: geode-sdk/build-geode-mod@main
         with:
-          platform: ${{ matrix.platform }}
           sdk: v6.0.0
+          target: ${{ matrix.config.target }}
+          combine: true
 
-      - name: Upload .geode artifact
+      - name: Upload Platform Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: VantaMenuKaizXFaqV1-${{ matrix.platform }}
-          path: build/*.geode
+          name: VantaMenuKaizXFaqV1-${{ matrix.config.target }}
+          path: ${{ steps.build.outputs.build-output }}
+
+  combine:
+    name: Combine All Platforms (.geode)
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Platform Builds
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Combine into Universal .geode
+        id: combine
+        uses: geode-sdk/build-geode-mod/combine@main
+        with:
+          paths: artifacts/*/*.geode
+
+      - name: Upload Combined .geode Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VantaMenuKaizXFaqV1-Universal
+          path: ${{ steps.combine.outputs.output }}
           
