@@ -5,8 +5,8 @@
 using namespace geode::prelude;
 
 class $modify(MyPlayLayer, PlayLayer) {
-    void destroyPlayer(PlayerObject* player, bool p1) {
-        PlayLayer::destroyPlayer(player, p1);
+    void destroyPlayer(PlayerObject* player, GameObject* object) {
+        PlayLayer::destroyPlayer(player, object);
         if (auto* scene = CCDirector::sharedDirector()->getRunningScene()) {
             if (auto* trail = scene->getChildByType<HitboxTrail>(0)) {
                 trail->onPlayerDeath(player);
