@@ -59,27 +59,27 @@ void MenuBackgroundLayer::setupParticles() {
 
     for (int i = 0; i < count; ++i) {
         AnimatedParticle p;
-        p.pos = { distX(rng), distY(rng) };
+        p.pos = ccp(distX(rng), distY(rng));
         p.phase = dist01(rng) * 6.2831853f;
 
         if (m_theme == "Summer") {
-            p.vel = { 14.f + dist01(rng) * 20.f, 10.f + dist01(rng) * 14.f };
+            p.vel = ccp(14.f + dist01(rng) * 20.f, 10.f + dist01(rng) * 14.f);
             p.radius = 2.5f + dist01(rng) * 4.5f;
             p.color = { 1.0f, 0.85f + dist01(rng) * 0.15f, 0.22f, 0.65f };
         } else if (m_theme == "Winter") {
-            p.vel = { -16.f + dist01(rng) * 32.f, -38.f - dist01(rng) * 45.f };
+            p.vel = ccp(-16.f + dist01(rng) * 32.f, -38.f - dist01(rng) * 45.f);
             p.radius = 1.8f + dist01(rng) * 3.0f;
             p.color = { 0.92f, 0.97f, 1.0f, 0.88f };
         } else if (m_theme == "Spring") {
-            p.vel = { 22.f + dist01(rng) * 24.f, -16.f - dist01(rng) * 20.f };
+            p.vel = ccp(22.f + dist01(rng) * 24.f, -16.f - dist01(rng) * 20.f);
             p.radius = 2.8f + dist01(rng) * 3.2f;
             p.color = { 1.0f, 0.62f + dist01(rng) * 0.24f, 0.80f, 0.85f };
         } else if (m_theme == "Fire") {
-            p.vel = { -14.f + dist01(rng) * 28.f, 58.f + dist01(rng) * 78.f };
+            p.vel = ccp(-14.f + dist01(rng) * 28.f, 58.f + dist01(rng) * 78.f);
             p.radius = 2.0f + dist01(rng) * 3.6f;
             p.color = { 1.0f, 0.24f + dist01(rng) * 0.52f, 0.04f, 0.88f };
         } else if (m_theme == "Galaxy") {
-            p.vel = { 4.f + dist01(rng) * 10.f, 2.f + dist01(rng) * 6.f };
+            p.vel = ccp(4.f + dist01(rng) * 10.f, 2.f + dist01(rng) * 6.f);
             p.radius = 1.2f + dist01(rng) * 2.6f;
             bool violet = dist01(rng) > 0.5f;
             p.color = violet
@@ -99,17 +99,17 @@ void MenuBackgroundLayer::update(float dt) {
     if (m_theme == "None") return;
 
     CCPoint fullRect[4] = {
-        { 0.f, 0.f },
-        { winSize.width, 0.f },
-        { winSize.width, winSize.height },
-        { 0.f, winSize.height }
+        ccp(0.f, 0.f),
+        ccp(winSize.width, 0.f),
+        ccp(winSize.width, winSize.height),
+        ccp(0.f, winSize.height)
     };
 
     if (m_theme == "Summer") {
         m_canvas->drawPolygon(fullRect, 4, { 0.12f, 0.48f, 0.82f, 0.68f }, 0.f, { 0, 0, 0, 0 });
         float pulse = 52.f + std::sin(m_time * 2.4f) * 6.f;
-        m_canvas->drawDot({ winSize.width - 68.f, winSize.height - 58.f }, pulse, { 1.0f, 0.80f, 0.16f, 0.45f });
-        m_canvas->drawDot({ winSize.width - 68.f, winSize.height - 58.f }, 32.f, { 1.0f, 0.95f, 0.50f, 0.92f });
+        m_canvas->drawDot(ccp(winSize.width - 68.f, winSize.height - 58.f), pulse, { 1.0f, 0.80f, 0.16f, 0.45f });
+        m_canvas->drawDot(ccp(winSize.width - 68.f, winSize.height - 58.f), 32.f, { 1.0f, 0.95f, 0.50f, 0.92f });
     } else if (m_theme == "Winter") {
         m_canvas->drawPolygon(fullRect, 4, { 0.07f, 0.16f, 0.34f, 0.75f }, 0.f, { 0, 0, 0, 0 });
     } else if (m_theme == "Spring") {
@@ -119,8 +119,8 @@ void MenuBackgroundLayer::update(float dt) {
     } else if (m_theme == "Galaxy") {
         m_canvas->drawPolygon(fullRect, 4, { 0.04f, 0.02f, 0.12f, 0.86f }, 0.f, { 0, 0, 0, 0 });
         float nebR = 95.f + std::sin(m_time * 1.4f) * 14.f;
-        m_canvas->drawDot({ winSize.width * 0.32f, winSize.height * 0.62f }, nebR, { 0.45f, 0.14f, 0.78f, 0.18f });
-        m_canvas->drawDot({ winSize.width * 0.70f, winSize.height * 0.38f }, nebR * 0.85f, { 0.12f, 0.48f, 0.88f, 0.18f });
+        m_canvas->drawDot(ccp(winSize.width * 0.32f, winSize.height * 0.62f), nebR, { 0.45f, 0.14f, 0.78f, 0.18f });
+        m_canvas->drawDot(ccp(winSize.width * 0.70f, winSize.height * 0.38f), nebR * 0.85f, { 0.12f, 0.48f, 0.88f, 0.18f });
     }
 
     for (auto& p : m_particles) {
