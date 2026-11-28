@@ -46,9 +46,13 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
         if (!node) return;
 
         node->clear();
-        if (!state.hitboxTrail) {
-            state.player1Trail.clear();
-            state.player2Trail.clear();
+
+        bool activeTrail = state.hitboxTrail || (state.trailOnDeath && state.showingDeathTrail);
+        if (!activeTrail) {
+            if (!state.showingDeathTrail) {
+                state.player1Trail.clear();
+                state.player2Trail.clear();
+            }
             return;
         }
 
@@ -65,43 +69,58 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
             }
         };
 
-        recordPlayer(m_player1, state.player1Trail);
-        if (m_gameState.m_isDualMode) {
-            recordPlayer(m_player2, state.player2Trail);
-        } else {
-            state.player2Trail.clear();
+        // Keep recording while alive; freeze trail history during death display so you see the death path clearly
+        if (!state.showingDeathTrail) {
+            recordPlayer(m_player1, state.player1Trail);
+            if (m_gameState.m_isDualMode) {
+                recordPlayer(m_player2, state.player2Trail);
+            } else {
+                state.player2Trail.clear();
+            }
         }
 
-        auto renderTrail = [&](const std::deque<TrailPoint>& trail, ccColor3B baseCol) {
+        ccColor4F trailCol = state.getTrailColor();
+        ccColor4F outCol = state.getOutsideHitboxColor();
+        ccColor4F inCol = state.getInsideHitboxColor();
+
+        float deathScale = state.showingDeathTrail
+            ? std::clamp(state.deathTrailTimer / 1.6f, 0.0f, 1.0f)
+            : 1.0f;
+
+        auto renderTrail = [&](const std::deque<TrailPoint>& trail, float hueShift) {
             size_t n = trail.size();
             for (size_t i = 0; i < n; ++i) {
                 float progress = static_cast<float>(i + 1) / static_cast<float>(n);
-                float alpha = progress * progress * progress;
+                float alpha = progress * progress * progress * deathScale;
 
                 const auto& pt = trail[i];
-                float r = baseCol.r / 255.f;
-                float g = baseCol.g / 255.f;
-                float b = baseCol.b / 255.f;
+                float r = std::clamp(trailCol.r + hueShift, 0.f, 1.f);
+                float g = trailCol.g;
+                float b = std::clamp(trailCol.b - hueShift, 0.f, 1.f);
 
-                CCRect glowRect(
+                // 1. Custom Trail Segment
+                drawRotatedBox(
+                    node, pt.rect, pt.rotation,
+                    { r, g, b, alpha * 0.24f },
+                    1.1f * progress,
+                    { r, g, b, alpha * 0.85f }
+                );
+
+                // 2. Custom Outside Hitbox Glow & Border
+                CCRect outerRect(
                     pt.rect.origin.x - 2.5f,
                     pt.rect.origin.y - 2.5f,
                     pt.rect.size.width + 5.f,
                     pt.rect.size.height + 5.f
                 );
                 drawRotatedBox(
-                    node, glowRect, pt.rotation,
-                    { r, g, b, alpha * 0.14f },
-                    0.f, { 0, 0, 0, 0 }
+                    node, outerRect, pt.rotation,
+                    { outCol.r, outCol.g, outCol.b, alpha * 0.12f },
+                    0.9f * progress,
+                    { outCol.r, outCol.g, outCol.b, alpha * 0.70f }
                 );
 
-                drawRotatedBox(
-                    node, pt.rect, pt.rotation,
-                    { r, g, b, alpha * 0.25f },
-                    1.1f * progress,
-                    { r, g, b, alpha * 0.85f }
-                );
-
+                // 3. Custom Inside Hitbox Core on Recent Frames
                 if (i + 15 >= n) {
                     CCRect innerRect(
                         pt.rect.origin.x + pt.rect.size.width * 0.25f,
@@ -111,15 +130,15 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                     );
                     drawRotatedBox(
                         node, innerRect, pt.rotation,
-                        { 0.1f, 0.4f, 1.0f, alpha * 0.35f },
+                        { inCol.r, inCol.g, inCol.b, alpha * 0.35f },
                         0.8f,
-                        { 0.3f, 0.7f, 1.0f, alpha * 0.9f }
+                        { inCol.r, inCol.g, inCol.b, alpha * 0.90f }
                     );
                 }
             }
         };
 
-        renderTrail(state.player1Trail, { 255, 45, 75 });
-        renderTrail(state.player2Trail, { 45, 220, 255 });
+        renderTrail(state.player1Trail, 0.0f);
+        renderTrail(state.player2Trail, 0.15f);
     }
 };
