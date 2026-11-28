@@ -26,11 +26,11 @@ bool MenuOverlay::init() {
     if (state.buttonPos.x <= 0.f || state.buttonPos.y <= 0.f) {
         state.buttonPos = ccp(45.f, winSize.height * 0.5f);
     }
-    if (state.windowPos.x <= 0.f || state.windowPos.y <= 0.f) {
-        state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
-    }
 
-    // 1. Movable Floating Toggle Button
+    // Fixed panel position centered on screen
+    state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
+
+    // 1. Floating Toggle Button
     m_toggleBtn = CCNode::create();
     m_toggleBtn->setContentSize({ 44.f, 44.f });
     m_toggleBtn->setAnchorPoint({ 0.5f, 0.5f });
@@ -47,10 +47,10 @@ bool MenuOverlay::init() {
     m_toggleBtn->addChild(btnText);
     this->addChild(m_toggleBtn, 100);
 
-    // 2. Separate Top-Left Live HUD Overlay
+    // 2. Top-Left Live HUD Overlay
     this->addChild(HudOverlay::create(), 90);
 
-    // 3. Movable Mod Menu Panel with Clean Outline
+    // 3. Fixed Mod Menu Panel
     buildPanel();
     clampPositionsToScreen();
 
@@ -69,13 +69,13 @@ void MenuOverlay::buildPanel() {
     constexpr float PANEL_W = 382.f;
     constexpr float PANEL_H = 294.f;
 
-    m_panel = CCLayerColor::create({ 14, 14, 24, 245 }, PANEL_W, PANEL_H);
+    m_panel = CCLayerColor::create({ 14, 14, 24, 248 }, PANEL_W, PANEL_H);
     m_panel->ignoreAnchorPointForPosition(false);
     m_panel->setAnchorPoint({ 0.5f, 0.5f });
     m_panel->setPosition(state.windowPos);
     m_panel->setVisible(state.menuOpen);
 
-    // Exact Outline around panel edges (inset by 1px so lines never clip)
+    // Fixed Outer Border
     auto border = CCDrawNode::create();
     border->drawSegment(ccp(1.f, 1.f), ccp(PANEL_W - 1.f, 1.f), 1.5f, { 0.68f, 0.30f, 1.0f, 1.0f });
     border->drawSegment(ccp(PANEL_W - 1.f, 1.f), ccp(PANEL_W - 1.f, PANEL_H - 1.f), 1.5f, { 0.68f, 0.30f, 1.0f, 1.0f });
@@ -83,7 +83,7 @@ void MenuOverlay::buildPanel() {
     border->drawSegment(ccp(1.f, PANEL_H - 1.f), ccp(1.f, 1.f), 1.5f, { 0.68f, 0.30f, 1.0f, 1.0f });
     m_panel->addChild(border, 10);
 
-    // Draggable Header Bar
+    // Fixed Header Bar
     m_headerBar = CCNode::create();
     m_headerBar->setContentSize({ PANEL_W - 4.f, 26.f });
     m_headerBar->setPosition(ccp(2.f, PANEL_H - 28.f));
@@ -91,8 +91,8 @@ void MenuOverlay::buildPanel() {
     auto headerBg = CCLayerColor::create({ 44, 20, 78, 255 }, PANEL_W - 4.f, 26.f);
     m_headerBar->addChild(headerBg);
 
-    auto title = CCLabelBMFont::create("VantaMenu Kaiz x Faq v1 (Drag Both Ways)", "goldFont.fnt");
-    title->setScale(0.39f);
+    auto title = CCLabelBMFont::create("VantaMenu Kaiz x Faq v1 (Fixed)", "goldFont.fnt");
+    title->setScale(0.40f);
     title->setPosition(ccp((PANEL_W - 4.f) * 0.5f, 13.f));
     m_headerBar->addChild(title);
     m_panel->addChild(m_headerBar, 2);
@@ -370,8 +370,8 @@ void MenuOverlay::clampPositionsToScreen() {
     state.buttonPos.x = std::clamp(state.buttonPos.x, 24.f, winSize.width - 24.f);
     state.buttonPos.y = std::clamp(state.buttonPos.y, 24.f, winSize.height - 24.f);
 
-    state.windowPos.x = std::clamp(state.windowPos.x, 191.f, std::max(191.f, winSize.width - 191.f));
-    state.windowPos.y = std::clamp(state.windowPos.y, 147.f, std::max(147.f, winSize.height - 147.f));
+    // Keep panel fixed at center
+    state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
 
     if (m_toggleBtn) m_toggleBtn->setPosition(state.buttonPos);
     if (m_panel) m_panel->setPosition(state.windowPos);
@@ -416,12 +416,14 @@ void MenuOverlay::togglePanel() {
     auto& state = ModState::get();
     state.menuOpen = !state.menuOpen;
     if (m_panel) {
+        m_panel->setPosition(ccp(CCDirector::sharedDirector()->getWinSize().width * 0.5f, CCDirector::sharedDirector()->getWinSize().height * 0.5f));
         m_panel->setVisible(state.menuOpen);
     }
 }
 
 void MenuOverlay::update(float dt) {
     auto& state = ModState::get();
+    clampPositionsToScreen();
 
     bool hideBothWays = Mod::get()->getSettingValue<bool>("hide-menu-both-ways");
     if (hideBothWays) {
@@ -449,22 +451,12 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
         }
     }
 
-    if (m_panel && m_panel->isVisible()) {
-        if (m_panel->boundingBox().containsPoint(loc)) {
-            auto localInPanel = m_panel->convertToNodeSpace(loc);
-            if (localInPanel.y >= 264.f) {
-                m_dragTarget = DragTarget::Panel;
-                m_nodeStartPos = m_panel->getPosition();
-                return true;
-            }
-        }
-    }
-
+    // Panel is fixed in place; do not start dragging when touching the panel
     return false;
 }
 
 void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
-    if (m_dragTarget == DragTarget::None) return;
+    if (m_dragTarget != DragTarget::Button) return;
 
     auto loc = this->convertTouchToNodeSpace(touch);
     auto delta = loc - m_touchStartPos;
@@ -473,13 +465,8 @@ void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     }
 
     auto& state = ModState::get();
-    if (m_dragTarget == DragTarget::Button) {
-        state.buttonPos = m_nodeStartPos + delta;
-        clampPositionsToScreen();
-    } else if (m_dragTarget == DragTarget::Panel) {
-        state.windowPos = m_nodeStartPos + delta;
-        clampPositionsToScreen();
-    }
+    state.buttonPos = m_nodeStartPos + delta;
+    clampPositionsToScreen();
 }
 
 void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
