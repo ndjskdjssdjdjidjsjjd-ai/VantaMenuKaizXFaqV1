@@ -1,5 +1,6 @@
 #include "ModState.hpp"
 #include <Geode/modify/PlayLayer.hpp>
+#include <algorithm>
 #include <cmath>
 
 using namespace geode::prelude;
@@ -47,16 +48,16 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
 
         node->clear();
 
-        bool activeTrail = state.hitboxTrail || (state.trailOnDeath && state.showingDeathTrail);
-        if (!activeTrail) {
-            if (!state.showingDeathTrail) {
-                state.player1Trail.clear();
-                state.player2Trail.clear();
-            }
+        bool shouldRecord = state.hitboxTrail || state.trailOnDeath;
+        bool shouldDraw = state.hitboxTrail || (state.trailOnDeath && state.showingDeathTrail);
+
+        if (!shouldRecord && !shouldDraw) {
+            state.player1Trail.clear();
+            state.player2Trail.clear();
             return;
         }
 
-        constexpr size_t MAX_TRAIL_LENGTH = 120;
+        size_t maxFrames = static_cast<size_t>(std::clamp(state.maxTrailFrames, 1, 1000));
 
         auto recordPlayer = [&](PlayerObject* player, std::deque<TrailPoint>& trail) {
             if (!player || !player->isVisible()) return;
@@ -64,13 +65,13 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
             if (box.size.width <= 0.f || box.size.height <= 0.f) return;
 
             trail.push_back({ box, player->getRotation(), player->m_isSideways, 1.0f });
-            while (trail.size() > MAX_TRAIL_LENGTH) {
+            while (trail.size() > maxFrames) {
                 trail.pop_front();
             }
         };
 
-        // Keep recording while alive; freeze trail history during death display so you see the death path clearly
-        if (!state.showingDeathTrail) {
+        // Keep recording up to death so trailOnDeath captures the exact path into the hazard
+        if (shouldRecord && !state.showingDeathTrail) {
             recordPlayer(m_player1, state.player1Trail);
             if (m_gameState.m_isDualMode) {
                 recordPlayer(m_player2, state.player2Trail);
@@ -79,19 +80,21 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
             }
         }
 
+        if (!shouldDraw) return;
+
         ccColor4F trailCol = state.getTrailColor();
         ccColor4F outCol = state.getOutsideHitboxColor();
         ccColor4F inCol = state.getInsideHitboxColor();
 
         float deathScale = state.showingDeathTrail
-            ? std::clamp(state.deathTrailTimer / 1.6f, 0.0f, 1.0f)
+            ? std::clamp(state.deathTrailTimer / 1.8f, 0.0f, 1.0f)
             : 1.0f;
 
         auto renderTrail = [&](const std::deque<TrailPoint>& trail, float hueShift) {
             size_t n = trail.size();
             for (size_t i = 0; i < n; ++i) {
                 float progress = static_cast<float>(i + 1) / static_cast<float>(n);
-                float alpha = progress * progress * progress * deathScale;
+                float alpha = progress * progress * deathScale;
 
                 const auto& pt = trail[i];
                 float r = std::clamp(trailCol.r + hueShift, 0.f, 1.f);
@@ -115,13 +118,14 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                 );
                 drawRotatedBox(
                     node, outerRect, pt.rotation,
-                    { outCol.r, outCol.g, outCol.b, alpha * 0.12f },
+                    { outCol.r, outCol.g, outCol.b, alpha * 0.14f },
                     0.9f * progress,
-                    { outCol.r, outCol.g, outCol.b, alpha * 0.70f }
+                    { outCol.r, outCol.g, outCol.b, alpha * 0.75f }
                 );
 
                 // 3. Custom Inside Hitbox Core on Recent Frames
-                if (i + 15 >= n) {
+                size_t coreWindow = std::min<size_t>(18, n);
+                if (i + coreWindow >= n) {
                     CCRect innerRect(
                         pt.rect.origin.x + pt.rect.size.width * 0.25f,
                         pt.rect.origin.y + pt.rect.size.height * 0.25f,
@@ -130,9 +134,9 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                     );
                     drawRotatedBox(
                         node, innerRect, pt.rotation,
-                        { inCol.r, inCol.g, inCol.b, alpha * 0.35f },
+                        { inCol.r, inCol.g, inCol.b, alpha * 0.38f },
                         0.8f,
-                        { inCol.r, inCol.g, inCol.b, alpha * 0.90f }
+                        { inCol.r, inCol.g, inCol.b, alpha * 0.92f }
                     );
                 }
             }
