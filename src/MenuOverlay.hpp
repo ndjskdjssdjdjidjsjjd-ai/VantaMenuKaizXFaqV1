@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-class MenuOverlay : public cocos2d::CCLayer {
+class MenuOverlay : public cocos2d::CCLayer, public CCTextInputDelegate {
 protected:
     cocos2d::CCNode* m_toggleBtn = nullptr;
     cocos2d::CCLayerColor* m_panel = nullptr;
@@ -20,11 +20,18 @@ protected:
     cocos2d::CCLabelBMFont* m_speedValLabel = nullptr;
     cocos2d::CCLabelBMFont* m_fpsValLabel = nullptr;
     cocos2d::CCLabelBMFont* m_respawnValLabel = nullptr;
+    cocos2d::CCLabelBMFont* m_trailMaxLabel = nullptr;
     cocos2d::CCLabelBMFont* m_trailColLabel = nullptr;
     cocos2d::CCLabelBMFont* m_outColLabel = nullptr;
     cocos2d::CCLabelBMFont* m_inColLabel = nullptr;
     cocos2d::CCLabelBMFont* m_spLabel = nullptr;
     cocos2d::CCLabelBMFont* m_themeValLabel = nullptr;
+
+    // Numeric Text Inputs (Tags 1..4)
+    CCTextInputNode* m_trailMaxInput = nullptr;
+    CCTextInputNode* m_trailColInput = nullptr;
+    CCTextInputNode* m_outColInput = nullptr;
+    CCTextInputNode* m_inColInput = nullptr;
 
     // Dragging State for Both Ways (Button & Panel)
     enum class DragTarget { None, Button, Panel };
@@ -39,6 +46,8 @@ protected:
     void refreshLabels();
     void clampPositionsToScreen();
     void switchStartPos(int delta);
+
+    void textChanged(CCTextInputNode* input) override;
 
     bool ccTouchBegan(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
     void ccTouchMoved(cocos2d::CCTouch* touch, cocos2d::CCEvent* event) override;
