@@ -31,10 +31,13 @@ struct ModState {
     bool autoSongDownload = true;
     bool cheatIndicator = true;
 
+    // Max Hitbox Trail Frames (up to 1000)
+    int maxTrailFrames = 120;
+
     // Color Preset Indices (0..7)
-    int trailColorIdx = 0;        // Crimson Red
-    int outsideHitboxColorIdx = 1; // Neon Cyan
-    int insideHitboxColorIdx = 2;  // Electric Violet
+    int trailColorIdx = 0;        // Red
+    int outsideHitboxColorIdx = 1; // Cyan
+    int insideHitboxColorIdx = 2;  // Purple
 
     // Sliders / Steppers / Values
     float speed = 1.0f;
