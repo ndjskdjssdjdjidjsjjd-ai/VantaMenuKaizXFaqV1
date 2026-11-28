@@ -512,5 +512,6 @@ void MenuOverlay::update(float dt) {
             ccColor4F dotColor = state.isCheating()
                 ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f }
                 : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f };
+            ccColor4F ringColor = { 1.0f, 1.0f, 1.0f, 0.85f };
             m_cheatDot->drawDot(ccp(0.f, 0.f), 5.5f, dotColor);
-            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, { 1.f, 1.f, 1.f, 
+          
