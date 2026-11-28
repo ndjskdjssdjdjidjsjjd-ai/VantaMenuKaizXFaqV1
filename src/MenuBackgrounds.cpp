@@ -24,9 +24,9 @@ bool MenuBackgroundLayer::init(const std::string& theme) {
     auto winSize = CCDirector::sharedDirector()->getWinSize();
 
     if (m_theme == "Custom Image") {
-        auto imgPath = Mod::get()->getSettingValue<std::filesystem::path>("custom-bg-image");
-        if (!imgPath.empty() && std::filesystem::exists(imgPath)) {
-            m_customSprite = CCSprite::create(imgPath.string().c_str());
+        auto imgStr = Mod::get()->getSettingValue<std::string>("custom-bg-image");
+        if (!imgStr.empty() && std::filesystem::exists(imgStr)) {
+            m_customSprite = CCSprite::create(imgStr.c_str());
             if (m_customSprite && m_customSprite->getContentSize().width > 0.f && m_customSprite->getContentSize().height > 0.f) {
                 float scaleX = winSize.width / m_customSprite->getContentSize().width;
                 float scaleY = winSize.height / m_customSprite->getContentSize().height;
