@@ -103,7 +103,6 @@ void MenuBackgroundLayer::update(float dt) {
     m_canvas->clear();
     if (m_theme == "None") return;
 
-    // Subtle atmospheric tint wash so GD's menu icons/buttons stay crisp and legible
     CCPoint fullRect[4] = {
         ccp(0.f, 0.f),
         ccp(winSize.width, 0.f),
@@ -115,7 +114,6 @@ void MenuBackgroundLayer::update(float dt) {
         m_canvas->drawPolygon(fullRect, 4, { 0.18f, 0.52f, 0.84f, 0.28f }, 0.f, { 0, 0, 0, 0 });
         CCPoint sunPos = ccp(winSize.width - 72.f, winSize.height - 60.f);
         float pulse = 54.f + std::sin(m_time * 2.2f) * 6.f;
-        // Soft sun rays
         for (int r = 0; r < 8; ++r) {
             float angle = m_time * 0.35f + r * 0.785398f;
             CCPoint tip = ccp(sunPos.x + std::cos(angle) * (pulse + 26.f), sunPos.y + std::sin(angle) * (pulse + 26.f));
@@ -125,22 +123,22 @@ void MenuBackgroundLayer::update(float dt) {
         m_canvas->drawDot(sunPos, 30.f, { 1.0f, 0.96f, 0.65f, 0.82f });
     } else if (m_theme == "Winter") {
         m_canvas->drawPolygon(fullRect, 4, { 0.08f, 0.20f, 0.38f, 0.34f }, 0.f, { 0, 0, 0, 0 });
-        // Gentle horizon frost wave
-        CCPoint wavePts[32];
-        for (int i = 0; i < 32; ++i) {
-            float t = static_cast<float>(i) / 31.f;
+        constexpr int SEGMENTS = 32;
+        CCPoint prevPt = ccp(0.f, 26.f + std::sin(m_time * 1.2f) * 7.f);
+        for (int i = 1; i <= SEGMENTS; ++i) {
+            float t = static_cast<float>(i) / static_cast<float>(SEGMENTS);
             float x = t * winSize.width;
             float y = 26.f + std::sin(t * 6.28318f + m_time * 1.2f) * 7.f;
-            wavePts[i] = ccp(x, y);
+            CCPoint curPt = ccp(x, y);
+            m_canvas->drawSegment(prevPt, curPt, 2.0f, { 0.85f, 0.95f, 1.0f, 0.45f });
+            prevPt = curPt;
         }
-        m_canvas->drawPoly(wavePts, 32, 2.0f, { 0.85f, 0.95f, 1.0f, 0.45f });
     } else if (m_theme == "Spring") {
         m_canvas->drawPolygon(fullRect, 4, { 0.18f, 0.44f, 0.32f, 0.28f }, 0.f, { 0, 0, 0, 0 });
         float bloom = 75.f + std::sin(m_time * 1.6f) * 10.f;
         m_canvas->drawDot(ccp(winSize.width * 0.22f, winSize.height * 0.72f), bloom, { 1.0f, 0.68f, 0.84f, 0.14f });
     } else if (m_theme == "Fire") {
         m_canvas->drawPolygon(fullRect, 4, { 0.28f, 0.05f, 0.02f, 0.36f }, 0.f, { 0, 0, 0, 0 });
-        // Flickering lower ember glow
         float glowR = 110.f + std::sin(m_time * 5.5f) * 16.f;
         m_canvas->drawDot(ccp(winSize.width * 0.5f, 10.f), glowR, { 1.0f, 0.32f, 0.05f, 0.22f });
     } else if (m_theme == "Galaxy") {
@@ -181,7 +179,6 @@ class $modify(VantaMenuLayer, MenuLayer) {
         if (theme != "None") {
             auto customBg = MenuBackgroundLayer::create(theme);
             customBg->setID("vanta-custom-bg");
-            // Place above base background but below main menu buttons/logo
             this->addChild(customBg, 0);
         }
         return true;
