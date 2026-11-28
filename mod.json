@@ -1,16 +1,16 @@
 {
 	"geode": "6.0.0",
 	"gd": {
-		"win": "2.209",
-		"android": "2.209",
-		"mac": "2.209",
-		"ios": "2.209"
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
 	},
 	"id": "kaiz.vantamenukaizxfaqv1",
 	"name": "VantaMenuKaizXFaqV1",
 	"version": "v1.0.0",
 	"developers": ["Kaiz", "Faq"],
-	"description": "Custom mod menu by Kaiz & Faq for GD 2.209 across all platforms with Noclip, Speed/FPS Changer, Hitbox Trail, HUD Labels, and Animated Backgrounds.",
+	"description": "Custom mod menu by Kaiz & Faq for GD 2.2091 across all platforms with Noclip, Speed/FPS Changer, Hitbox Trail, HUD Labels, and Animated Backgrounds.",
 	"settings": {
 		"hide-menu-both-ways": {
 			"name": "Hide Menu Both Ways",
