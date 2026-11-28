@@ -66,7 +66,7 @@ class $modify(MyPlayLayer, PlayLayer) {
     void update(float dt) {
         PlayLayer::update(dt);
         auto& state = ModState::get();
-        if (state.noclip && !m_isDead) {
+        if (state.noclip) {
             state.noclipFrames++;
             state.noclipSafeFrames++;
         }
@@ -82,3 +82,4 @@ class $modify(MyPlayLayer, PlayLayer) {
         }
     }
 };
+
