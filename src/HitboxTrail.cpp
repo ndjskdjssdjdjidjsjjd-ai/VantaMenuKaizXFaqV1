@@ -1,0 +1,128 @@
+#include "ModState.hpp"
+#include <Geode/modify/PlayLayer.hpp>
+#include <cmath>
+
+using namespace geode::prelude;
+
+class $modify(VantaHitboxTrailLayer, PlayLayer) {
+    struct Fields {
+        CCDrawNode* m_trailNode = nullptr;
+    };
+
+    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+
+        m_fields->m_trailNode = CCDrawNode::create();
+        if (m_objectLayer) {
+            m_objectLayer->addChild(m_fields->m_trailNode, 1500);
+        }
+        return true;
+    }
+
+    void drawRotatedBox(CCDrawNode* node, const CCRect& rect, float rotDeg, ccColor4F fill, float borderW, ccColor4F border) {
+        float cx = rect.getMidX();
+        float cy = rect.getMidY();
+        float hw = rect.size.width * 0.5f;
+        float hh = rect.size.height * 0.5f;
+
+        float rad = -rotDeg * (3.14159265f / 180.f);
+        float c = std::cos(rad);
+        float s = std::sin(rad);
+
+        CCPoint local[4] = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
+        CCPoint world[4];
+        for (int i = 0; i < 4; ++i) {
+            world[i].x = cx + (local[i].x * c - local[i].y * s);
+            world[i].y = cy + (local[i].x * s + local[i].y * c);
+        }
+        node->drawPolygon(world, 4, fill, borderW, border);
+    }
+
+    void postUpdate(float dt) {
+        PlayLayer::postUpdate(dt);
+
+        auto& state = ModState::get();
+        auto node = m_fields->m_trailNode;
+        if (!node) return;
+
+        node->clear();
+        if (!state.hitboxTrail) {
+            state.player1Trail.clear();
+            state.player2Trail.clear();
+            return;
+        }
+
+        constexpr size_t MAX_TRAIL_LENGTH = 120;
+
+        auto recordPlayer = [&](PlayerObject* player, std::deque<TrailPoint>& trail) {
+            if (!player || !player->isVisible()) return;
+            CCRect box = player->getObjectRect();
+            if (box.size.width <= 0.f || box.size.height <= 0.f) return;
+
+            trail.push_back({ box, player->getRotation(), player->m_isSideways, 1.0f });
+            while (trail.size() > MAX_TRAIL_LENGTH) {
+                trail.pop_front();
+            }
+        };
+
+        recordPlayer(m_player1, state.player1Trail);
+        if (m_gameState.m_isDualMode) {
+            recordPlayer(m_player2, state.player2Trail);
+        } else {
+            state.player2Trail.clear();
+        }
+
+        auto renderTrail = [&](const std::deque<TrailPoint>& trail, ccColor3B baseCol) {
+            size_t n = trail.size();
+            for (size_t i = 0; i < n; ++i) {
+                float progress = static_cast<float>(i + 1) / static_cast<float>(n);
+                float alpha = progress * progress * progress;
+
+                const auto& pt = trail[i];
+                float r = baseCol.r / 255.f;
+                float g = baseCol.g / 255.f;
+                float b = baseCol.b / 255.f;
+
+                // 1. Soft Outer Bloom Halo
+                CCRect glowRect(
+                    pt.rect.origin.x - 2.5f,
+                    pt.rect.origin.y - 2.5f,
+                    pt.rect.size.width + 5.f,
+                    pt.rect.size.height + 5.f
+                );
+                drawRotatedBox(
+                    node, glowRect, pt.rotation,
+                    { r, g, b, alpha * 0.14f },
+                    0.f, { 0, 0, 0, 0 }
+                );
+
+                // 2. Core Hitbox Outline
+                drawRotatedBox(
+                    node, pt.rect, pt.rotation,
+                    { r, g, b, alpha * 0.25f },
+                    1.1f * progress,
+                    { r, g, b, alpha * 0.85f }
+                );
+
+                // 3. Inner Hazard Core on Recent Frames
+                if (i + 15 >= n) {
+                    CCRect innerRect(
+                        pt.rect.origin.x + pt.rect.size.width * 0.25f,
+                        pt.rect.origin.y + pt.rect.size.height * 0.25f,
+                        pt.rect.size.width * 0.5f,
+                        pt.rect.size.height * 0.5f
+                    );
+                    drawRotatedBox(
+                        node, innerRect, pt.rotation,
+                        { 0.1f, 0.4f, 1.0f, alpha * 0.35f },
+                        0.8f,
+                        { 0.3f, 0.7f, 1.0f, alpha * 0.9f }
+                    );
+                }
+            }
+        };
+
+        renderTrail(state.player1Trail, { 255, 45, 75 });
+        renderTrail(state.player2Trail, { 45, 220, 255 });
+    }
+};
