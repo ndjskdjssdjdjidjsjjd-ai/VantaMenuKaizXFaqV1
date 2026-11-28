@@ -9,8 +9,8 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
         CCDrawNode* m_trailNode = nullptr;
     };
 
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
-        if (!PlayLayer::init(level, useReplay, dontCreateObjects)) return false;
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
+        if (!PlayLayer::init(level, dontCreateObjects)) return false;
 
         m_fields->m_trailNode = CCDrawNode::create();
         if (m_objectLayer) {
@@ -29,7 +29,7 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
         float c = std::cos(rad);
         float s = std::sin(rad);
 
-        CCPoint local[4] = { { -hw, -hh }, { hw, -hh }, { hw, hh }, { -hw, hh } };
+        CCPoint local[4] = { ccp(-hw, -hh), ccp(hw, -hh), ccp(hw, hh), ccp(-hw, hh) };
         CCPoint world[4];
         for (int i = 0; i < 4; ++i) {
             world[i].x = cx + (local[i].x * c - local[i].y * s);
@@ -83,7 +83,6 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                 float g = baseCol.g / 255.f;
                 float b = baseCol.b / 255.f;
 
-                // 1. Soft Outer Bloom Halo
                 CCRect glowRect(
                     pt.rect.origin.x - 2.5f,
                     pt.rect.origin.y - 2.5f,
@@ -96,7 +95,6 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                     0.f, { 0, 0, 0, 0 }
                 );
 
-                // 2. Core Hitbox Outline
                 drawRotatedBox(
                     node, pt.rect, pt.rotation,
                     { r, g, b, alpha * 0.25f },
@@ -104,7 +102,6 @@ class $modify(VantaHitboxTrailLayer, PlayLayer) {
                     { r, g, b, alpha * 0.85f }
                 );
 
-                // 3. Inner Hazard Core on Recent Frames
                 if (i + 15 >= n) {
                     CCRect innerRect(
                         pt.rect.origin.x + pt.rect.size.width * 0.25f,
