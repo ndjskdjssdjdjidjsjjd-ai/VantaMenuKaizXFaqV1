@@ -367,9 +367,8 @@ void MenuOverlay::switchStartPos(int delta) {
     if (!playLayer || !playLayer->m_objects) return;
 
     std::vector<StartPosObject*> startPositions;
-    CCObject* obj = nullptr;
-    CCARRAY_FOREACH(playLayer->m_objects, obj) {
-        if (auto sp = typeinfo_cast<StartPosObject*>(obj)) {
+    for (auto* sp : CCArrayExt<StartPosObject*>(playLayer->m_objects)) {
+        if (sp) {
             startPositions.push_back(sp);
         }
     }
@@ -385,7 +384,11 @@ void MenuOverlay::switchStartPos(int delta) {
     }
 
     auto targetSp = startPositions[state.activeStartPosIndex];
-    playLayer->setStartPosObject(targetSp);
+    auto spPos = targetSp->getPosition();
+    if (playLayer->m_player1) {
+        playLayer->m_player1->setPosition(spPos);
+        playLayer->m_player1->m_position = spPos;
+    }
     playLayer->resetLevel();
 }
 
@@ -510,4 +513,4 @@ void MenuOverlay::update(float dt) {
                 ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f }
                 : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f };
             m_cheatDot->drawDot(ccp(0.f, 0.f), 5.5f, dotColor);
-            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, { 1.f, 1.f, 1.f, 0.85f }, 1.f, { 1.f
+    
