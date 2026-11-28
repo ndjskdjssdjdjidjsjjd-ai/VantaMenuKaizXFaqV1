@@ -33,6 +33,14 @@ void HitboxTrail::recordPlayer(PlayerObject* player) {
     sample.pos = player->getPosition();
     sample.box = player->getObjectRect();
 
+    // Avoid duplicating exact stationary coordinate unless needed
+    if (!m_samples.empty()) {
+        const auto& last = m_samples.back();
+        if (last.pos.equals(sample.pos) && m_samples.size() < 2) {
+            return;
+        }
+    }
+
     m_samples.push_back(sample);
     while (m_samples.size() > maxFrames) {
         m_samples.pop_front();
@@ -44,7 +52,15 @@ void HitboxTrail::onPlayerDeath(PlayerObject* player) {
     if (!state.trailOnDeath && !state.hitboxTrail) return;
 
     if (player) {
-        recordPlayer(player);
+        TrailSample sample;
+        sample.pos = player->getPosition();
+        sample.box = player->getObjectRect();
+        m_samples.push_back(sample);
+
+        size_t maxFrames = static_cast<size_t>(std::clamp(state.maxTrailFrames, 1, 1000));
+        while (m_samples.size() > maxFrames) {
+            m_samples.pop_front();
+        }
     }
 
     m_frozenOnDeath = true;
@@ -70,21 +86,37 @@ void HitboxTrail::update(float dt) {
         return;
     }
 
+    size_t maxFrames = static_cast<size_t>(std::clamp(state.maxTrailFrames, 1, 1000));
+    while (m_samples.size() > maxFrames) {
+        m_samples.pop_front();
+    }
+
     if (m_frozenOnDeath) {
         redraw();
         return;
     }
 
-    if (!state.hitboxTrail) {
+    if (!state.hitboxTrail && !state.trailOnDeath) {
         if (m_drawNode) m_drawNode->clear();
         return;
     }
 
+    // Record history whenever alive so Trail On Death always has recent movement history
     if (playLayer->m_player1) {
-        recordPlayer(playLayer->m_player1);
+        TrailSample sample;
+        sample.pos = playLayer->m_player1->getPosition();
+        sample.box = playLayer->m_player1->getObjectRect();
+        m_samples.push_back(sample);
+        while (m_samples.size() > maxFrames) {
+            m_samples.pop_front();
+        }
     }
 
-    redraw();
+    if (state.hitboxTrail) {
+        redraw();
+    } else if (m_drawNode) {
+        m_drawNode->clear();
+    }
 }
 
 void HitboxTrail::redraw() {
@@ -101,23 +133,24 @@ void HitboxTrail::redraw() {
 
     size_t count = m_samples.size();
     for (size_t i = 0; i < count; ++i) {
-        float fade = static_cast<float>(i + 1) / static_cast<float>(count);
-        ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, std::max(0.25f, trailCol.a * fade) };
+        float t = static_cast<float>(i + 1) / static_cast<float>(count);
+        ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, std::max(0.20f, trailCol.a * t) };
 
         if (i + 1 < count) {
             m_drawNode->drawSegment(m_samples[i].pos, m_samples[i + 1].pos, 2.0f, segCol);
         }
 
         bool isLast = (i + 1 == count);
-        if (isLast || (i % 3 == 0)) {
+        int step = count > 250 ? 8 : (count > 80 ? 4 : 2);
+        if (isLast || (static_cast<int>(i) % step == 0)) {
             const auto& r = m_samples[i].box;
-            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 1.0f : (0.45f * fade) };
+            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 1.0f : (0.45f * t) };
             CCPoint bl = ccp(r.getMinX(), r.getMinY());
             CCPoint br = ccp(r.getMaxX(), r.getMinY());
             CCPoint tr = ccp(r.getMaxX(), r.getMaxY());
             CCPoint tl = ccp(r.getMinX(), r.getMaxY());
 
-            float thick = isLast ? 1.8f : 1.1f;
+            float thick = isLast ? 1.8f : 1.0f;
             m_drawNode->drawSegment(bl, br, thick, hbCol);
             m_drawNode->drawSegment(br, tr, thick, hbCol);
             m_drawNode->drawSegment(tr, tl, thick, hbCol);
