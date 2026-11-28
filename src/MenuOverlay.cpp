@@ -195,7 +195,7 @@ void MenuOverlay::buildPanel() {
     addNumberInput(1, "1-1000", 158.f, 104.f, 52.f, &m_trailMaxInput);
     m_trailMaxInput->setString(fmt::format("{}", state.maxTrailFrames).c_str());
 
-    // Custom Color Number Inputs (1..8 preset index: 1=Red, 2=Cyan, 3=Purple, 4=Green, 5=Gold, 6=Orange, 7=Pink, 8=White)
+    // Custom Color Number Inputs (1..8 preset index)
     m_trailColLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_trailColLabel->setScale(0.44f);
     m_trailColLabel->setPosition(ccp(64.f, 80.f));
@@ -513,4 +513,4 @@ void MenuOverlay::update(float dt) {
                 ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f }
                 : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f };
             m_cheatDot->drawDot(ccp(0.f, 0.f), 5.5f, dotColor);
-    
+            m_cheatDot->drawCircle(ccp(0.f, 0.f), 5.5f, { 1.f, 1.f, 1.f, 
