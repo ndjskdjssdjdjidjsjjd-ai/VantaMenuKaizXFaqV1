@@ -1,4 +1,5 @@
 #include "MenuBackgrounds.hpp"
+#include <Geode/Geode.hpp>
 #include <algorithm>
 #include <cmath>
 #include <string>
