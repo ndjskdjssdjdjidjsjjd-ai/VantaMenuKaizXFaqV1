@@ -44,7 +44,7 @@ bool MenuOverlay::init() {
         state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
     }
 
-    // 1. Circular Floating VM Button (no square box, crisp ring + inner disc)
+    // 1. Circular Floating VM Button
     m_toggleBtn = CCNode::create();
     m_toggleBtn->setContentSize({ 38.f, 38.f });
     m_toggleBtn->setAnchorPoint({ 0.5f, 0.5f });
@@ -94,7 +94,6 @@ void MenuOverlay::buildPanel() {
     m_panel->setPosition(state.windowPos);
     m_panel->setVisible(state.menuOpen);
 
-    // Stylish Neon Frame
     auto border = CCDrawNode::create();
     ccColor4F cyanEdge = { 0.35f, 0.90f, 1.00f, 0.92f };
     ccColor4F violetEdge = { 0.76f, 0.36f, 1.00f, 0.92f };
@@ -104,7 +103,6 @@ void MenuOverlay::buildPanel() {
     border->drawSegment(ccp(2.f, PANEL_H - 2.f), ccp(2.f, 2.f), 1.4f, cyanEdge);
     m_panel->addChild(border, 10);
 
-    // Drag Handle Bar
     m_headerBar = CCNode::create();
     m_headerBar->setContentSize({ PANEL_W - 6.f, 20.f });
     m_headerBar->setPosition(ccp(3.f, PANEL_H - 23.f));
@@ -141,7 +139,6 @@ void MenuOverlay::buildPanel() {
         m_panel->addChild(lbl, 4);
     };
 
-    // Left Column: Main Toggles
     addToggle("Noclip", &state.noclip, 24.f, 218.f, 18.f, 0.37f);
     addToggle("No Orb Death", &state.noOrbDeath, 24.f, 198.f, 18.f, 0.37f);
     addToggle("Unlock Icons", &state.unlockIcons, 24.f, 178.f, 18.f, 0.37f);
@@ -149,7 +146,6 @@ void MenuOverlay::buildPanel() {
     addToggle("Auto Song DL", &state.autoSongDownload, 24.f, 138.f, 18.f, 0.37f);
     addToggle("Cheat Dot", &state.cheatIndicator, 24.f, 118.f, 18.f, 0.37f);
 
-    // Right Top: [ HITBOX & CLICKS ]
     auto hbHeader = CCLabelBMFont::create("[ HITBOX & CLICKS ]", "goldFont.fnt");
     hbHeader->setAnchorPoint({ 0.f, 0.5f });
     hbHeader->setScale(0.29f);
@@ -161,7 +157,6 @@ void MenuOverlay::buildPanel() {
     addToggle("Click Hold", &state.clickHold, 184.f, 158.f, 18.f, 0.37f);
     addToggle("Hold Click", &state.holdClick, 184.f, 138.f, 18.f, 0.37f);
 
-    // Right Bottom: [ MACRO BOT ]
     auto macroHeader = CCLabelBMFont::create("[ MACRO BOT ]", "goldFont.fnt");
     macroHeader->setAnchorPoint({ 0.f, 0.5f });
     macroHeader->setScale(0.29f);
@@ -213,12 +208,10 @@ void MenuOverlay::buildPanel() {
     m_spLabel->setPosition(ccp(308.f, 98.f));
     m_panel->addChild(m_spLabel, 4);
 
-    // HUD Toggles Row
     addToggle("FPS", &state.showFpsLabel, 24.f, 96.f, 15.f, 0.34f, 0.20f);
     addToggle("CPS", &state.showCpsLabel, 84.f, 96.f, 15.f, 0.34f, 0.20f);
     addToggle("Acc", &state.showNoclipAccLabel, 144.f, 96.f, 15.f, 0.34f, 0.20f);
 
-    // Easy-Tap Number Input Helper
     auto addNumberInput = [&](int tag, const char* placeholder, float x, float y, float w, CCTextInputNode** outInput) {
         auto boxBg = CCLayerColor::create({ 26, 20, 44, 255 }, w, 15.f);
         boxBg->ignoreAnchorPointForPosition(false);
@@ -238,7 +231,6 @@ void MenuOverlay::buildPanel() {
         *outInput = input;
     };
 
-    // Trail Frames & Colors
     m_trailMaxLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_trailMaxLabel->setAnchorPoint({ 0.f, 0.5f });
     m_trailMaxLabel->setScale(0.35f);
@@ -295,7 +287,6 @@ void MenuOverlay::buildPanel() {
         menu->addChild(plusBtn);
     };
 
-    // Speed, FPS & Respawn
     addStepper(24.f, 114.f, 34.f, &m_speedValLabel,
         [&]() { state.speed = std::max(0.1f, std::round((state.speed - 0.1f) * 10.f) / 10.f); },
         [&]() { state.speed = std::min(5.0f, std::round((state.speed + 0.1f) * 10.f) / 10.f); }
@@ -317,7 +308,6 @@ void MenuOverlay::buildPanel() {
         [&]() { state.respawnTime = std::min(5.0f, std::round((state.respawnTime + 0.1f) * 10.f) / 10.f); }
     );
 
-    // Bottom Row: Background Theme & Custom BG
     m_themeValLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_themeValLabel->setAnchorPoint({ 0.f, 0.5f });
     m_themeValLabel->setScale(0.34f);
@@ -516,4 +506,16 @@ void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     }
 
     auto& state = ModState::get();
-    if (s_activeDrag == ActiveD
+    if (s_activeDrag == ActiveDrag::Button) {
+        state.buttonPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    } else if (s_activeDrag == ActiveDrag::Panel) {
+        state.windowPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    }
+}
+
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (s_activeD
