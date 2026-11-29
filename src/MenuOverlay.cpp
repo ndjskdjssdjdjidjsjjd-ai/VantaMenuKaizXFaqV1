@@ -519,3 +519,17 @@ void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
     (void)touch;
     (void)event;
     if (s_activeD
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (s_activeDrag == ActiveDrag::Button && !m_hasMoved) {
+        togglePanel();
+    }
+    s_activeDrag = ActiveDrag::None;
+}
+
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    s_activeDrag = ActiveDrag::None;
+}
