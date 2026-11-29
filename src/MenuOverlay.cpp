@@ -517,4 +517,9 @@ void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
     s_activeDrag = ActiveDrag::None;
 }
 
-void MenuOverlay::ccTouchCancelled(CC
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    s_activeDrag = ActiveDrag::None;
+}
+
