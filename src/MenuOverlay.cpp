@@ -29,7 +29,7 @@ bool MenuOverlay::init() {
 
     state.windowPos = ccp(winSize.width * 0.5f, winSize.height * 0.5f);
 
-    // 1. Clean Floating VM Toggle Button (pure drawDot layers, zero black ring artifact)
+    // 1. Clean Floating VM Toggle Button
     m_toggleBtn = CCNode::create();
     m_toggleBtn->setContentSize({ 42.f, 42.f });
     m_toggleBtn->setAnchorPoint({ 0.5f, 0.5f });
@@ -46,7 +46,7 @@ bool MenuOverlay::init() {
     m_toggleBtn->addChild(btnText, 2);
     this->addChild(m_toggleBtn, 100);
 
-    // 2. Top-Left Live HUD Overlay (includes Cheat Indicator Circle)
+    // 2. Top-Left Live HUD Overlay
     this->addChild(HudOverlay::create(), 90);
 
     // 3. Fixed Mod Menu Panel
@@ -65,8 +65,8 @@ bool MenuOverlay::init() {
 void MenuOverlay::buildPanel() {
     auto& state = ModState::get();
 
-    constexpr float PANEL_W = 432.f;
-    constexpr float PANEL_H = 316.f;
+    constexpr float PANEL_W = 436.f;
+    constexpr float PANEL_H = 324.f;
 
     m_panel = CCLayerColor::create({ 16, 16, 28, 250 }, PANEL_W, PANEL_H);
     m_panel->ignoreAnchorPointForPosition(false);
@@ -119,35 +119,40 @@ void MenuOverlay::buildPanel() {
         m_panel->addChild(lbl, 4);
     };
 
-    // Left Column: Gameplay & Hitbox Toggles
-    addToggle("Noclip", &state.noclip, 30.f, 268.f, 22.f, 0.42f);
-    addToggle("No Orb Death", &state.noOrbDeath, 30.f, 244.f, 22.f, 0.42f);
-    addToggle("Unlock Icons", &state.unlockIcons, 30.f, 220.f, 22.f, 0.42f);
-    addToggle("Hitbox Trail", &state.hitboxTrail, 30.f, 196.f, 22.f, 0.42f);
-    addToggle("Trail On Death", &state.trailOnDeath, 30.f, 172.f, 22.f, 0.42f);
+    // Left Column: Gameplay & Utility Toggles
+    addToggle("Noclip", &state.noclip, 30.f, 274.f, 22.f, 0.42f);
+    addToggle("No Orb Death", &state.noOrbDeath, 30.f, 250.f, 22.f, 0.42f);
+    addToggle("Unlock Icons", &state.unlockIcons, 30.f, 226.f, 22.f, 0.42f);
+    addToggle("Copy Level", &state.copyLevel, 30.f, 202.f, 22.f, 0.42f);
+    addToggle("Auto Song DL", &state.autoSongDownload, 30.f, 178.f, 22.f, 0.42f);
+    addToggle("Cheat Circle", &state.cheatIndicator, 30.f, 154.f, 22.f, 0.42f);
 
-    // Right Column: Click Mods & Utility Toggles
-    addToggle("Click Hold", &state.clickHold, 224.f, 268.f, 22.f, 0.42f);
-    addToggle("Hold Click", &state.holdClick, 224.f, 244.f, 22.f, 0.42f);
-    addToggle("Copy Level", &state.copyLevel, 224.f, 220.f, 22.f, 0.42f);
-    addToggle("Auto Song DL", &state.autoSongDownload, 224.f, 196.f, 22.f, 0.42f);
-    addToggle("Cheat Circle", &state.cheatIndicator, 224.f, 172.f, 22.f, 0.42f);
+    // Right Column: [ HITBOX ] Section (Hitbox Trail, Trail On Death, Click Hold, Hold Click)
+    auto hbHeader = CCLabelBMFont::create("[ HITBOX ]", "goldFont.fnt");
+    hbHeader->setAnchorPoint({ 0.f, 0.5f });
+    hbHeader->setScale(0.32f);
+    hbHeader->setPosition(ccp(212.f, 274.f));
+    m_panel->addChild(hbHeader, 4);
+
+    addToggle("Hitbox Trail", &state.hitboxTrail, 226.f, 250.f, 22.f, 0.42f);
+    addToggle("Trail On Death", &state.trailOnDeath, 226.f, 226.f, 22.f, 0.42f);
+    addToggle("Click Hold", &state.clickHold, 226.f, 202.f, 22.f, 0.42f);
+    addToggle("Hold Click", &state.holdClick, 226.f, 178.f, 22.f, 0.42f);
 
     // Graphics Settings Row
     auto gfxHeader = CCLabelBMFont::create("GFX:", "goldFont.fnt");
     gfxHeader->setAnchorPoint({ 0.f, 0.5f });
     gfxHeader->setScale(0.30f);
-    gfxHeader->setPosition(ccp(14.f, 144.f));
+    gfxHeader->setPosition(ccp(14.f, 128.f));
     m_panel->addChild(gfxHeader, 4);
 
-    addToggle("FPS", &state.showFpsLabel, 62.f, 144.f, 18.f, 0.38f);
-    addToggle("CPS", &state.showCpsLabel, 146.f, 144.f, 18.f, 0.38f);
-    addToggle("Acc", &state.showNoclipAccLabel, 230.f, 144.f, 18.f, 0.38f);
-    addToggle("Deaths", &state.showNoclipDeathsLabel, 314.f, 144.f, 18.f, 0.38f);
+    addToggle("FPS", &state.showFpsLabel, 64.f, 128.f, 18.f, 0.38f);
+    addToggle("CPS", &state.showCpsLabel, 148.f, 128.f, 18.f, 0.38f);
+    addToggle("Acc", &state.showNoclipAccLabel, 232.f, 128.f, 18.f, 0.38f);
+    addToggle("Deaths", &state.showNoclipDeathsLabel, 316.f, 128.f, 18.f, 0.38f);
 
     auto addNumberInput = [&](int tag, const char* placeholder, float x, float y, float w, CCTextInputNode** outInput) {
         auto frame = CCDrawNode::create();
-        ccColor4F fill = { 0.14f, 0.12f, 0.24f, 0.90f };
         ccColor4F edge = { 0.55f, 0.28f, 0.85f, 0.85f };
         float hw = w * 0.5f;
         float hh = 8.5f;
@@ -155,7 +160,6 @@ void MenuOverlay::buildPanel() {
         frame->drawSegment(ccp(x + hw, y - hh), ccp(x + hw, y + hh), 1.f, edge);
         frame->drawSegment(ccp(x + hw, y + hh), ccp(x - hw, y + hh), 1.f, edge);
         frame->drawSegment(ccp(x - hw, y + hh), ccp(x - hw, y - hh), 1.f, edge);
-        (void)fill;
         m_panel->addChild(frame, 4);
 
         auto input = CCTextInputNode::create(w - 4.f, 16.f, placeholder, "bigFont.fnt");
@@ -173,36 +177,36 @@ void MenuOverlay::buildPanel() {
     m_trailMaxLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_trailMaxLabel->setAnchorPoint({ 0.f, 0.5f });
     m_trailMaxLabel->setScale(0.40f);
-    m_trailMaxLabel->setPosition(ccp(16.f, 118.f));
+    m_trailMaxLabel->setPosition(ccp(16.f, 104.f));
     m_panel->addChild(m_trailMaxLabel, 4);
 
-    addNumberInput(1, "1-1000", 174.f, 118.f, 54.f, &m_trailMaxInput);
+    addNumberInput(1, "1-1000", 174.f, 104.f, 54.f, &m_trailMaxInput);
     m_trailMaxInput->setString(fmt::format("{}", state.maxTrailFrames).c_str());
 
-    // Custom Color Number Inputs (1..8 preset index)
-    m_trailColLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_trailColLabel->setAnchorPoint({ 0.f, 0.5f });
-    m_trailColLabel->setScale(0.38f);
-    m_trailColLabel->setPosition(ccp(16.f, 92.f));
-    m_panel->addChild(m_trailColLabel, 4);
-    addNumberInput(2, "1-8", 122.f, 92.f, 30.f, &m_trailColInput);
-    m_trailColInput->setString(fmt::format("{}", state.trailColorIdx + 1).c_str());
-
+    // Custom Color Number Inputs (1..8): Hitbox, Hold Hitbox & Trail
     m_outColLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_outColLabel->setAnchorPoint({ 0.f, 0.5f });
-    m_outColLabel->setScale(0.38f);
-    m_outColLabel->setPosition(ccp(162.f, 92.f));
+    m_outColLabel->setScale(0.37f);
+    m_outColLabel->setPosition(ccp(16.f, 82.f));
     m_panel->addChild(m_outColLabel, 4);
-    addNumberInput(3, "1-8", 264.f, 92.f, 30.f, &m_outColInput);
-    m_outColInput->setString(fmt::format("{}", state.outsideHitboxColorIdx + 1).c_str());
+    addNumberInput(3, "1-8", 122.f, 82.f, 28.f, &m_outColInput);
+    m_outColInput->setString(fmt::format("{}", state.hitboxColorIdx + 1).c_str());
 
     m_inColLabel = CCLabelBMFont::create("", "chatFont.fnt");
     m_inColLabel->setAnchorPoint({ 0.f, 0.5f });
-    m_inColLabel->setScale(0.38f);
-    m_inColLabel->setPosition(ccp(304.f, 92.f));
+    m_inColLabel->setScale(0.37f);
+    m_inColLabel->setPosition(ccp(156.f, 82.f));
     m_panel->addChild(m_inColLabel, 4);
-    addNumberInput(4, "1-8", 402.f, 92.f, 30.f, &m_inColInput);
-    m_inColInput->setString(fmt::format("{}", state.insideHitboxColorIdx + 1).c_str());
+    addNumberInput(4, "1-8", 268.f, 82.f, 28.f, &m_inColInput);
+    m_inColInput->setString(fmt::format("{}", state.holdHitboxColorIdx + 1).c_str());
+
+    m_trailColLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_trailColLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_trailColLabel->setScale(0.37f);
+    m_trailColLabel->setPosition(ccp(302.f, 82.f));
+    m_panel->addChild(m_trailColLabel, 4);
+    addNumberInput(2, "1-8", 406.f, 82.f, 28.f, &m_trailColInput);
+    m_trailColInput->setString(fmt::format("{}", state.trailColorIdx + 1).c_str());
 
     auto addStepper = [&](float minusX, float plusX, float y, CCLabelBMFont** outLbl, auto onMinus, auto onPlus) {
         auto minusSpr = ButtonSprite::create("-", 16, true, "bigFont.fnt", "GJ_button_06.png", 14.f, 0.28f);
@@ -229,11 +233,11 @@ void MenuOverlay::buildPanel() {
     };
 
     // Speed, FPS & Respawn Time Steppers
-    addStepper(30.f, 126.f, 64.f, &m_speedValLabel,
+    addStepper(30.f, 128.f, 58.f, &m_speedValLabel,
         [&]() { state.speed = std::max(0.1f, std::round((state.speed - 0.1f) * 10.f) / 10.f); },
         [&]() { state.speed = std::min(5.0f, std::round((state.speed + 0.1f) * 10.f) / 10.f); }
     );
-    addStepper(166.f, 264.f, 64.f, &m_fpsValLabel,
+    addStepper(168.f, 268.f, 58.f, &m_fpsValLabel,
         [&]() {
             state.fpsBypassEnabled = true;
             state.targetFps = std::max(30, state.targetFps - 30);
@@ -245,23 +249,23 @@ void MenuOverlay::buildPanel() {
             applyFpsSetting();
         }
     );
-    addStepper(302.f, 400.f, 64.f, &m_respawnValLabel,
+    addStepper(306.f, 404.f, 58.f, &m_respawnValLabel,
         [&]() { state.respawnTime = std::max(0.0f, std::round((state.respawnTime - 0.1f) * 10.f) / 10.f); },
         [&]() { state.respawnTime = std::min(5.0f, std::round((state.respawnTime + 0.1f) * 10.f) / 10.f); }
     );
 
-    // Bottom Row: StartPos Switcher & BG Controls (strictly inside 432px panel)
+    // Bottom Row: StartPos Switcher & BG Controls
     auto prevSpSpr = ButtonSprite::create("< SP", 34, true, "bigFont.fnt", "GJ_button_04.png", 14.f, 0.25f);
     auto prevSpBtn = CCMenuItemExt::createSpriteExtra(prevSpSpr, [this](auto) {
         switchStartPos(-1);
         refreshLabels();
     });
-    prevSpBtn->setPosition(ccp(34.f, 22.f));
+    prevSpBtn->setPosition(ccp(34.f, 20.f));
     menu->addChild(prevSpBtn);
 
     m_spLabel = CCLabelBMFont::create("SP: Default", "chatFont.fnt");
     m_spLabel->setScale(0.38f);
-    m_spLabel->setPosition(ccp(92.f, 22.f));
+    m_spLabel->setPosition(ccp(92.f, 20.f));
     m_panel->addChild(m_spLabel, 4);
 
     auto nextSpSpr = ButtonSprite::create("SP >", 34, true, "bigFont.fnt", "GJ_button_04.png", 14.f, 0.25f);
@@ -269,12 +273,12 @@ void MenuOverlay::buildPanel() {
         switchStartPos(1);
         refreshLabels();
     });
-    nextSpBtn->setPosition(ccp(150.f, 22.f));
+    nextSpBtn->setPosition(ccp(150.f, 20.f));
     menu->addChild(nextSpBtn);
 
     m_themeValLabel = CCLabelBMFont::create("", "chatFont.fnt");
-    m_themeValLabel->setScale(0.36f);
-    m_themeValLabel->setPosition(ccp(304.f, 40.f));
+    m_themeValLabel->setScale(0.35f);
+    m_themeValLabel->setPosition(ccp(308.f, 38.f));
     m_panel->addChild(m_themeValLabel, 4);
 
     auto themeSpr = ButtonSprite::create("Theme", 52, true, "bigFont.fnt", "GJ_button_05.png", 14.f, 0.25f);
@@ -282,14 +286,14 @@ void MenuOverlay::buildPanel() {
         cycleTheme();
         refreshLabels();
     });
-    themeBtn->setPosition(ccp(252.f, 20.f));
+    themeBtn->setPosition(ccp(254.f, 19.f));
     menu->addChild(themeBtn);
 
     auto imgSpr = ButtonSprite::create("Custom BG", 60, true, "bigFont.fnt", "GJ_button_02.png", 14.f, 0.25f);
     auto imgBtn = CCMenuItemExt::createSpriteExtra(imgSpr, [this](auto) {
         openCustomImagePicker();
     });
-    imgBtn->setPosition(ccp(352.f, 20.f));
+    imgBtn->setPosition(ccp(356.f, 19.f));
     menu->addChild(imgBtn);
 
     refreshLabels();
@@ -310,9 +314,9 @@ void MenuOverlay::textChanged(CCTextInputNode* input) {
     } else if (tag == 2) {
         state.trailColorIdx = std::clamp(val - 1, 0, 7);
     } else if (tag == 3) {
-        state.outsideHitboxColorIdx = std::clamp(val - 1, 0, 7);
+        state.hitboxColorIdx = std::clamp(val - 1, 0, 7);
     } else if (tag == 4) {
-        state.insideHitboxColorIdx = std::clamp(val - 1, 0, 7);
+        state.holdHitboxColorIdx = std::clamp(val - 1, 0, 7);
     }
     refreshLabels();
 }
@@ -326,14 +330,14 @@ void MenuOverlay::refreshLabels() {
     if (m_respawnValLabel) m_respawnValLabel->setString(fmt::format("Resp:{:.1f}s", state.respawnTime).c_str());
     if (m_trailMaxLabel) m_trailMaxLabel->setString(fmt::format("Trail Max: {}/1000", state.maxTrailFrames).c_str());
 
-    if (m_trailColLabel) {
-        m_trailColLabel->setString(fmt::format("Trl:{}", presets[state.trailColorIdx].name).c_str());
-    }
     if (m_outColLabel) {
-        m_outColLabel->setString(fmt::format("Out:{}", presets[state.outsideHitboxColorIdx].name).c_str());
+        m_outColLabel->setString(fmt::format("Box:{}", presets[state.hitboxColorIdx].name).c_str());
     }
     if (m_inColLabel) {
-        m_inColLabel->setString(fmt::format("In:{}", presets[state.insideHitboxColorIdx].name).c_str());
+        m_inColLabel->setString(fmt::format("Hold:{}", presets[state.holdHitboxColorIdx].name).c_str());
+    }
+    if (m_trailColLabel) {
+        m_trailColLabel->setString(fmt::format("Trl:{}", presets[state.trailColorIdx].name).c_str());
     }
     if (m_spLabel) {
         if (state.activeStartPosIndex < 0) {
@@ -401,7 +405,7 @@ void MenuOverlay::applyFpsSetting() {
 
 void MenuOverlay::cycleTheme() {
     const std::vector<std::string> themes = {
-        "None", "Summer", "Winter", "Spring", "Fire", "Galaxy", "Custom Image"
+        "None", "Cherry Blossom", "Summer", "Winter", "Spring", "Fire", "Galaxy", "Custom Image"
     };
     std::string cur = Mod::get()->getSettingValue<std::string>("bg-theme");
     size_t nextIdx = 1;
