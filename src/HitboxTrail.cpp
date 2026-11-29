@@ -33,14 +33,6 @@ void HitboxTrail::recordPlayer(PlayerObject* player) {
     sample.pos = player->getPosition();
     sample.box = player->getObjectRect();
 
-    // Avoid duplicating exact stationary coordinate unless needed
-    if (!m_samples.empty()) {
-        const auto& last = m_samples.back();
-        if (last.pos.equals(sample.pos) && m_samples.size() < 2) {
-            return;
-        }
-    }
-
     m_samples.push_back(sample);
     while (m_samples.size() > maxFrames) {
         m_samples.pop_front();
@@ -96,12 +88,11 @@ void HitboxTrail::update(float dt) {
         return;
     }
 
-    if (!state.hitboxTrail && !state.trailOnDeath) {
+    if (!state.hitboxTrail && !state.trailOnDeath && !state.holdClick) {
         if (m_drawNode) m_drawNode->clear();
         return;
     }
 
-    // Record history whenever alive so Trail On Death always has recent movement history
     if (playLayer->m_player1) {
         TrailSample sample;
         sample.pos = playLayer->m_player1->getPosition();
@@ -112,7 +103,7 @@ void HitboxTrail::update(float dt) {
         }
     }
 
-    if (state.hitboxTrail) {
+    if (state.hitboxTrail || state.holdClick) {
         redraw();
     } else if (m_drawNode) {
         m_drawNode->clear();
@@ -124,19 +115,24 @@ void HitboxTrail::redraw() {
     m_drawNode->clear();
 
     auto& state = ModState::get();
-    bool shouldDraw = state.hitboxTrail || (m_frozenOnDeath && state.trailOnDeath);
+    bool shouldDraw = state.hitboxTrail || state.holdClick || (m_frozenOnDeath && state.trailOnDeath);
     if (!shouldDraw || m_samples.empty()) return;
 
     const auto& presets = ModState::getColorPresets();
     ccColor4F trailCol = presets[std::clamp(state.trailColorIdx, 0, 7)].color;
-    ccColor4F boxCol = presets[std::clamp(state.outsideHitboxColorIdx, 0, 7)].color;
+    ccColor4F hitboxCol = presets[std::clamp(state.hitboxColorIdx, 0, 7)].color;
+    ccColor4F holdBoxCol = presets[std::clamp(state.holdHitboxColorIdx, 0, 7)].color;
+
+    auto playLayer = PlayLayer::get();
+    bool isHolding = playLayer && playLayer->m_player1 && playLayer->m_player1->m_isHolding;
+    ccColor4F activeBoxCol = (state.holdClick && isHolding) ? holdBoxCol : hitboxCol;
 
     size_t count = m_samples.size();
     for (size_t i = 0; i < count; ++i) {
         float t = static_cast<float>(i + 1) / static_cast<float>(count);
         ccColor4F segCol = { trailCol.r, trailCol.g, trailCol.b, std::max(0.20f, trailCol.a * t) };
 
-        if (i + 1 < count) {
+        if (state.hitboxTrail && i + 1 < count) {
             m_drawNode->drawSegment(m_samples[i].pos, m_samples[i + 1].pos, 2.0f, segCol);
         }
 
@@ -144,7 +140,7 @@ void HitboxTrail::redraw() {
         int step = count > 250 ? 8 : (count > 80 ? 4 : 2);
         if (isLast || (static_cast<int>(i) % step == 0)) {
             const auto& r = m_samples[i].box;
-            ccColor4F hbCol = { boxCol.r, boxCol.g, boxCol.b, isLast ? 1.0f : (0.45f * t) };
+            ccColor4F hbCol = { activeBoxCol.r, activeBoxCol.g, activeBoxCol.b, isLast ? 1.0f : (0.45f * t) };
             CCPoint bl = ccp(r.getMinX(), r.getMinY());
             CCPoint br = ccp(r.getMaxX(), r.getMinY());
             CCPoint tr = ccp(r.getMaxX(), r.getMaxY());
