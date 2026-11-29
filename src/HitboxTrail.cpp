@@ -123,9 +123,7 @@ void HitboxTrail::redraw() {
     ccColor4F hitboxCol = presets[std::clamp(state.hitboxColorIdx, 0, 7)].color;
     ccColor4F holdBoxCol = presets[std::clamp(state.holdHitboxColorIdx, 0, 7)].color;
 
-    auto playLayer = PlayLayer::get();
-    bool isHolding = playLayer && playLayer->m_player1 && playLayer->m_player1->m_isHolding;
-    ccColor4F activeBoxCol = (state.holdClick && isHolding) ? holdBoxCol : hitboxCol;
+    ccColor4F activeBoxCol = state.holdClick ? holdBoxCol : hitboxCol;
 
     size_t count = m_samples.size();
     for (size_t i = 0; i < count; ++i) {
