@@ -28,7 +28,7 @@ bool CheatIndicator::init() {
 void CheatIndicator::drawCirclePoly(float radius, const ccColor4F& fill, const ccColor4F& border) {
     if (!m_dotNode) return;
 
-    constexpr int SEGMENTS = 32;
+    constexpr int SEGMENTS = 36;
     std::vector<CCPoint> verts;
     verts.reserve(SEGMENTS);
 
@@ -37,7 +37,8 @@ void CheatIndicator::drawCirclePoly(float radius, const ccColor4F& fill, const c
         verts.push_back(ccp(std::cos(angle) * radius, std::sin(angle) * radius));
     }
 
-    m_dotNode->drawPolygon(verts.data(), SEGMENTS, fill, 1.25f, border);
+    (void)border;
+    m_dotNode->drawPolygon(verts.data(), SEGMENTS, fill, 0.f, { 0.f, 0.f, 0.f, 0.f });
 }
 
 void CheatIndicator::redraw(bool cheating) {
@@ -45,14 +46,10 @@ void CheatIndicator::redraw(bool cheating) {
     m_dotNode->clear();
 
     ccColor4F fillColor = cheating
-        ? ccColor4F{ 1.00f, 0.16f, 0.20f, 1.00f }
+        ? ccColor4F{ 1.00f, 0.16f, 0.22f, 1.00f }
         : ccColor4F{ 0.16f, 1.00f, 0.38f, 1.00f };
 
-    ccColor4F borderColor = cheating
-        ? ccColor4F{ 1.00f, 0.65f, 0.68f, 1.00f }
-        : ccColor4F{ 0.68f, 1.00f, 0.78f, 1.00f };
-
-    drawCirclePoly(6.0f, fillColor, borderColor);
+    drawCirclePoly(6.5f, fillColor, fillColor);
 }
 
 void CheatIndicator::update(float dt) {
