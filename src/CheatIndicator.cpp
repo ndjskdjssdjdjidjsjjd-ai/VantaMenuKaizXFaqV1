@@ -1,5 +1,7 @@
 #include "CheatIndicator.hpp"
 #include "ModState.hpp"
+#include <cmath>
+#include <vector>
 
 using namespace geode::prelude;
 
@@ -23,15 +25,34 @@ bool CheatIndicator::init() {
     return true;
 }
 
+void CheatIndicator::drawCirclePoly(float radius, const ccColor4F& fill, const ccColor4F& border) {
+    if (!m_dotNode) return;
+
+    constexpr int SEGMENTS = 32;
+    std::vector<CCPoint> verts;
+    verts.reserve(SEGMENTS);
+
+    for (int i = 0; i < SEGMENTS; ++i) {
+        float angle = (2.0f * static_cast<float>(M_PI) * static_cast<float>(i)) / static_cast<float>(SEGMENTS);
+        verts.push_back(ccp(std::cos(angle) * radius, std::sin(angle) * radius));
+    }
+
+    m_dotNode->drawPolygon(verts.data(), SEGMENTS, fill, 1.25f, border);
+}
+
 void CheatIndicator::redraw(bool cheating) {
     if (!m_dotNode) return;
     m_dotNode->clear();
 
     ccColor4F fillColor = cheating
-        ? ccColor4F{ 1.0f, 0.18f, 0.18f, 1.0f } // Red when cheats are active
-        : ccColor4F{ 0.18f, 1.0f, 0.35f, 1.0f }; // Green when clean
+        ? ccColor4F{ 1.00f, 0.16f, 0.20f, 1.00f }
+        : ccColor4F{ 0.16f, 1.00f, 0.38f, 1.00f };
 
-    m_dotNode->drawDot(ccp(0.f, 0.f), 5.5f, fillColor);
+    ccColor4F borderColor = cheating
+        ? ccColor4F{ 1.00f, 0.65f, 0.68f, 1.00f }
+        : ccColor4F{ 0.68f, 1.00f, 0.78f, 1.00f };
+
+    drawCirclePoly(6.0f, fillColor, borderColor);
 }
 
 void CheatIndicator::update(float dt) {
