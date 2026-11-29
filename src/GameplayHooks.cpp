@@ -4,8 +4,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/PlayerObject.hpp>
-#include <Geode/modify/GameObject.hpp>
-#include <Geode/modify/GJBaseGameLayer.hpp>
 #include <chrono>
 
 using namespace geode::prelude;
@@ -54,6 +52,11 @@ class $modify(MyPlayLayer, PlayLayer) {
             ht->onPlayerDeath(player);
         }
 
+        if (state.noOrbDeath && object && object->m_objectType == GameObjectType::Hazard) {
+            state.recordFrame(false);
+            return;
+        }
+
         if (state.noclip) {
             state.recordFrame(true);
             return;
@@ -76,11 +79,13 @@ class $modify(MyPlayLayer, PlayLayer) {
             while (state.macroCursor < state.macroEvents.size() &&
                    state.macroEvents[state.macroCursor].time <= state.macroElapsed) {
                 const auto& ev = state.macroEvents[state.macroCursor];
-                int btn = 1;
-                if (ev.down) {
-                    this->pushButton(btn, ev.player2);
-                } else {
-                    this->releaseButton(btn, ev.player2);
+                auto* targetPlayer = ev.player2 ? this->m_player2 : this->m_player1;
+                if (targetPlayer) {
+                    if (ev.down) {
+                        targetPlayer->pushButton(PlayerButton::Jump);
+                    } else if (!state.clickHold && !state.holdClick) {
+                        targetPlayer->releaseButton(PlayerButton::Jump);
+                    }
                 }
                 state.macroCursor++;
             }
@@ -100,11 +105,7 @@ class $modify(MyPlayerObject, PlayerObject) {
             state.macroEvents.push_back({ state.macroElapsed, true, false });
         }
 
-        bool res = PlayerObject::pushButton(button);
-        if (state.clickHold || state.holdClick) {
-            this->m_isHolding = true;
-        }
-        return res;
+        return PlayerObject::pushButton(button);
     }
 
     bool releaseButton(PlayerButton button) {
@@ -118,15 +119,5 @@ class $modify(MyPlayerObject, PlayerObject) {
         }
 
         return PlayerObject::releaseButton(button);
-    }
-};
-
-class $modify(MyGameObject, GameObject) {
-    void triggerActivated(float p0) {
-        auto& state = ModState::get();
-        if (state.noOrbDeath && this->m_objectType == GameObjectType::Hazard) {
-            return;
-        }
-        GameObject::triggerActivated(p0);
     }
 };
