@@ -7,6 +7,16 @@
 
 using namespace geode::prelude;
 
+namespace {
+    enum class ActiveDrag {
+        None,
+        Button,
+        Panel
+    };
+
+    ActiveDrag s_activeDrag = ActiveDrag::None;
+}
+
 MenuOverlay* MenuOverlay::create() {
     auto ret = new MenuOverlay();
     if (ret && ret->init()) {
@@ -461,11 +471,11 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     auto loc = this->convertTouchToNodeSpace(touch);
     m_touchStartPos = loc;
     m_hasMoved = false;
-    m_dragTarget = DragTarget::None;
+    s_activeDrag = ActiveDrag::None;
 
     if (m_toggleBtn && m_toggleBtn->isVisible()) {
         if (m_toggleBtn->boundingBox().containsPoint(loc)) {
-            m_dragTarget = DragTarget::Button;
+            s_activeDrag = ActiveDrag::Button;
             m_nodeStartPos = m_toggleBtn->getPosition();
             return true;
         }
@@ -474,7 +484,7 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     if (m_panel && m_panel->isVisible() && m_headerBar) {
         CCPoint localInPanel = m_panel->convertToNodeSpace(loc);
         if (m_headerBar->boundingBox().containsPoint(localInPanel)) {
-            m_dragTarget = DragTarget::Window;
+            s_activeDrag = ActiveDrag::Panel;
             m_nodeStartPos = m_panel->getPosition();
             return true;
         }
@@ -491,22 +501,20 @@ void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     }
 
     auto& state = ModState::get();
-    if (m_dragTarget == DragTarget::Button) {
+    if (s_activeDrag == ActiveDrag::Button) {
         state.buttonPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
-    } else if (m_dragTarget == DragTarget::Window) {
+    } else if (s_activeDrag == ActiveDrag::Panel) {
         state.windowPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
     }
 }
 
 void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
-    if (m_dragTarget == DragTarget::Button && !m_hasMoved) {
+    if (s_activeDrag == ActiveDrag::Button && !m_hasMoved) {
         togglePanel();
     }
-    m_dragTarget = DragTarget::None;
+    s_activeDrag = ActiveDrag::None;
 }
 
-void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
-    m_dragTarget = DragTarget::None;
-}
+void MenuOverlay::ccTouchCancelled(CC
