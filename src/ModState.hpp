@@ -14,18 +14,19 @@ struct ModState {
     cocos2d::CCPoint buttonPos = { 0.f, 0.f };
     cocos2d::CCPoint windowPos = { 0.f, 0.f };
 
-    // Gameplay toggles
+    // Main gameplay toggles
     bool noclip = false;
     bool noOrbDeath = false;
     bool unlockIcons = false;
-    bool hitboxTrail = false;
-    bool trailOnDeath = true;
-
-    bool clickHold = false;
-    bool holdClick = false;
     bool copyLevel = false;
     bool autoSongDownload = false;
     bool cheatIndicator = true;
+
+    // Hitbox & hold hitbox toggles
+    bool hitboxTrail = false;
+    bool trailOnDeath = true;
+    bool clickHold = false;
+    bool holdClick = false;
 
     // Graphics & HUD toggles
     bool showFpsLabel = true;
@@ -40,9 +41,10 @@ struct ModState {
     float respawnTime = 1.0f;
     int maxTrailFrames = 120;
 
-    int trailColorIdx = 0;
-    int outsideHitboxColorIdx = 1;
-    int insideHitboxColorIdx = 2;
+    // Custom color preset indices (0..7 => displayed as 1..8)
+    int hitboxColorIdx = 0;      // Hitbox color
+    int holdHitboxColorIdx = 1;  // Hold hitbox color
+    int trailColorIdx = 2;       // Trail color
     int activeStartPosIndex = -1;
 
     // Live metrics
