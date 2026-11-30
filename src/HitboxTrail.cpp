@@ -68,7 +68,10 @@ void HitboxTrail::recordPlayer(PlayerObject* player) {
 
 void HitboxTrail::onPlayerDeath(PlayerObject* player) {
     auto& state = ModState::get();
-    if (!state.trailOnDeath && !state.hitboxTrail) return;
+    if (!state.trailOnDeath && !state.hitboxTrail) {
+        clearTrail();
+        return;
+    }
 
     if (player && m_hasMovedFromSpawn) {
         TrailSample sample;
@@ -87,6 +90,8 @@ void HitboxTrail::onPlayerDeath(PlayerObject* player) {
     if (m_hasMovedFromSpawn && !m_samples.empty()) {
         m_frozenOnDeath = true;
         redraw();
+    } else {
+        clearTrail();
     }
 }
 
@@ -105,21 +110,28 @@ void HitboxTrail::update(float dt) {
     auto& state = ModState::get();
     auto playLayer = PlayLayer::get();
 
-    if (!playLayer) {
-        if (!m_samples.empty() || m_hasSpawnPos) {
+    if (!playLayer || !playLayer->m_player1) {
+        if (!m_samples.empty() || m_hasSpawnPos || m_frozenOnDeath) {
             clearTrail();
         }
         return;
     }
 
-    if (playLayer->m_player1) {
-        CCPoint p = playLayer->m_player1->getPosition();
-        if (m_hasSpawnPos) {
-            float dx = p.x - m_spawnPos.x;
-            float dy = p.y - m_spawnPos.y;
-            if ((dx * dx + dy * dy) < 1.0f && m_hasMovedFromSpawn && !m_frozenOnDeath) {
-                clearTrail();
-            }
+    CCPoint p = playLayer->m_player1->getPosition();
+    bool isDead = playLayer->m_player1->m_isDead;
+
+    // Detect a fresh attempt or checkpoint respawn after death or jump-back
+    if (!isDead && m_frozenOnDeath) {
+        float dx = p.x - m_spawnPos.x;
+        float dy = p.y - m_spawnPos.y;
+        if ((dx * dx + dy * dy) > 16.0f || !state.trailOnDeath) {
+            clearTrail();
+        }
+    } else if (!isDead && m_hasMovedFromSpawn && !m_samples.empty()) {
+        float dx = p.x - m_samples.back().pos.x;
+        float dy = p.y - m_samples.back().pos.y;
+        if ((dx * dx + dy * dy) > 45000.f) {
+            clearTrail();
         }
     }
 
@@ -129,20 +141,24 @@ void HitboxTrail::update(float dt) {
     }
 
     if (m_frozenOnDeath) {
-        redraw();
+        if (state.trailOnDeath || state.hitboxTrail) {
+            redraw();
+        } else if (m_drawNode) {
+            m_drawNode->clear();
+        }
         return;
     }
 
-    if (!state.hitboxTrail && !state.trailOnDeath && !state.holdClick) {
+    if (!state.hitboxTrail && !state.trailOnDeath) {
         if (m_drawNode) m_drawNode->clear();
         return;
     }
 
-    if (playLayer->m_player1) {
+    if (!isDead) {
         recordPlayer(playLayer->m_player1);
     }
 
-    if (m_hasMovedFromSpawn && (state.hitboxTrail || state.holdClick)) {
+    if (m_hasMovedFromSpawn && state.hitboxTrail) {
         redraw();
     } else if (m_drawNode) {
         m_drawNode->clear();
@@ -156,7 +172,7 @@ void HitboxTrail::redraw() {
     if (!m_hasMovedFromSpawn || m_samples.size() < 2) return;
 
     auto& state = ModState::get();
-    bool shouldDraw = state.hitboxTrail || state.holdClick || (m_frozenOnDeath && state.trailOnDeath);
+    bool shouldDraw = state.hitboxTrail || (m_frozenOnDeath && state.trailOnDeath);
     if (!shouldDraw) return;
 
     const auto& presets = ModState::getColorPresets();
