@@ -486,20 +486,26 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     auto loc = this->convertTouchToNodeSpace(touch);
     m_touchStartPos = loc;
     m_hasMoved = false;
-    s_activeDrag = ActiveDrag::None;
+    m_dragTarget = DragTarget::None;
 
     if (m_toggleBtn && m_toggleBtn->isVisible()) {
-        if (m_toggleBtn->boundingBox().containsPoint(loc)) {
-            s_activeDrag = ActiveDrag::Button;
-            m_nodeStartPos = m_toggleBtn->getPosition();
+        CCPoint btnPos = m_toggleBtn->getPosition();
+        float dx = loc.x - btnPos.x;
+        float dy = loc.y - btnPos.y;
+        if ((dx * dx + dy * dy) <= (28.f * 28.f)) {
+            m_dragTarget = DragTarget::Button;
+            m_nodeStartPos = btnPos;
             return true;
         }
     }
 
     if (m_panel && m_panel->isVisible() && m_headerBar) {
         CCPoint localInPanel = m_panel->convertToNodeSpace(loc);
-        if (m_headerBar->boundingBox().containsPoint(localInPanel)) {
-            s_activeDrag = ActiveDrag::Panel;
+        CCRect headerRect = m_headerBar->boundingBox();
+        headerRect.origin.y -= 4.f;
+        headerRect.size.height += 8.f;
+        if (headerRect.containsPoint(localInPanel)) {
+            m_dragTarget = DragTarget::Panel;
             m_nodeStartPos = m_panel->getPosition();
             return true;
         }
@@ -507,11 +513,14 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
 
     return false;
 }
+
 void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     (void)event;
+    if (m_dragTarget == DragTarget::None) return;
+
     auto loc = this->convertTouchToNodeSpace(touch);
     auto delta = loc - m_touchStartPos;
-    if (delta.getLength() > 6.0f) {
+    if (delta.getLength() > 5.0f) {
         m_hasMoved = true;
     }
 
@@ -532,7 +541,16 @@ void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
         togglePanel();
     }
     m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
 }
+
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
+
 
 bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     (void)event;
