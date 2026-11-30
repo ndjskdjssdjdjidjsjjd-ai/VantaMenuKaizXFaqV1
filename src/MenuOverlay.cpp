@@ -509,7 +509,8 @@ void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     if (s_activeDrag == ActiveDrag::Button) {
         state.buttonPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
-    } else if (s_activeDrag == ActiveDrag::Panel) {
+        if (s_activeDrag == ActiveDrag::Button && !m_hasMoved) {
+            
         state.windowPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
     }
