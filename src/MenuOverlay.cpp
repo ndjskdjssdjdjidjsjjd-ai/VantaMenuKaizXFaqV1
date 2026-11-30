@@ -473,6 +473,7 @@ void MenuOverlay::update(float dt) {
 }
 
 bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
+
     (void)event;
     if (Mod::get()->getSettingValue<bool>("hide-menu-both-ways")) return false;
 
