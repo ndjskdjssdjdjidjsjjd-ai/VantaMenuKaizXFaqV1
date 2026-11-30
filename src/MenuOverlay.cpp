@@ -517,6 +517,93 @@ void MenuOverlay::update(float dt) {
     }
 }
 
+    if (m_themeValLabel) {
+        auto theme = Mod::get()->getSettingValue<std::string>("bg-theme");
+        m_themeValLabel->setString(fmt::format("BG: {}", theme).c_str());
+    }
+}
+
+void MenuOverlay::switchStartPos(int delta) {
+    (void)delta;
+}
+
+void MenuOverlay::clampPositionsToScreen() {
+    auto winSize = CCDirector::sharedDirector()->getWinSize();
+    auto& state = ModState::get();
+
+    state.buttonPos.x = std::clamp(state.buttonPos.x, 24.f, winSize.width - 24.f);
+    state.buttonPos.y = std::clamp(state.buttonPos.y, 24.f, winSize.height - 24.f);
+
+    float halfW = PANEL_W * 0.5f;
+    float halfH = PANEL_H * 0.5f;
+    state.windowPos.x = std::clamp(state.windowPos.x, halfW + 4.f, std::max(halfW + 4.f, winSize.width - halfW - 4.f));
+    state.windowPos.y = std::clamp(state.windowPos.y, halfH + 4.f, std::max(halfH + 4.f, winSize.height - halfH - 4.f));
+
+    if (m_toggleBtn) m_toggleBtn->setPosition(state.buttonPos);
+    if (m_panel) m_panel->setPosition(state.windowPos);
+}
+
+void MenuOverlay::applyFpsSetting() {
+    auto& state = ModState::get();
+    if (state.fpsBypassEnabled && state.targetFps > 0) {
+        CCDirector::sharedDirector()->setAnimationInterval(1.0 / static_cast<double>(state.targetFps));
+    } else {
+        CCDirector::sharedDirector()->setAnimationInterval(1.0 / 60.0);
+    }
+}
+
+void MenuOverlay::cycleTheme() {
+    const std::vector<std::string> themes = {
+        "None", "Cherry Blossom", "Summer", "Winter", "Spring", "Fire", "Galaxy", "Custom Image"
+    };
+    std::string cur = Mod::get()->getSettingValue<std::string>("bg-theme");
+    size_t nextIdx = 1;
+    for (size_t i = 0; i < themes.size(); ++i) {
+        if (themes[i] == cur) {
+            nextIdx = (i + 1) % themes.size();
+            break;
+        }
+    }
+    Mod::get()->setSettingValue<std::string>("bg-theme", themes[nextIdx]);
+    applyMenuBackgroundSetting(themes[nextIdx]);
+}
+
+void MenuOverlay::openCustomImagePicker() {
+    Mod::get()->setSettingValue<std::string>("bg-theme", std::string("Custom Image"));
+    applyMenuBackgroundSetting("Custom Image");
+    refreshLabels();
+    auto curPath = Mod::get()->getSettingValue<std::string>("custom-bg-image");
+    FLAlertLayer::create(
+        "Custom Background",
+        fmt::format("Theme set to <cy>Custom Image</c>.\nSet image path in Geode Mod Settings (<cg>Custom Background Image Path</c>).\nCurrent: <cy>{}</c>", curPath.empty() ? "(none)" : curPath),
+        "OK"
+    )->show();
+}
+
+void MenuOverlay::togglePanel() {
+    auto& state = ModState::get();
+    state.menuOpen = !state.menuOpen;
+    if (m_panel) {
+        clampPositionsToScreen();
+        m_panel->setVisible(state.menuOpen);
+    }
+}
+
+void MenuOverlay::update(float dt) {
+    auto& state = ModState::get();
+    clampPositionsToScreen();
+    updateMenuBackgrounds(dt);
+
+    bool hideBothWays = Mod::get()->getSettingValue<bool>("hide-menu-both-ways");
+    if (hideBothWays) {
+        if (m_toggleBtn) m_toggleBtn->setVisible(false);
+        if (m_panel) m_panel->setVisible(false);
+    } else {
+        if (m_toggleBtn) m_toggleBtn->setVisible(true);
+        if (m_panel) m_panel->setVisible(state.menuOpen);
+    }
+}
+
 bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
     (void)event;
     if (Mod::get()->getSettingValue<bool>("hide-menu-both-ways")) return false;
@@ -541,4 +628,50 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
         CCPoint localInPanel = m_panel->convertToNodeSpace(loc);
         CCRect headerRect = m_headerBar->boundingBox();
         headerRect.origin.y -= 4.f;
-        headerRec
+        headerRect.size.height += 8.f;
+        if (headerRect.containsPoint(localInPanel)) {
+            m_dragTarget = DragTarget::Panel;
+            m_nodeStartPos = m_panel->getPosition();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
+    (void)event;
+    if (m_dragTarget == DragTarget::None) return;
+
+    auto loc = this->convertTouchToNodeSpace(touch);
+    auto delta = loc - m_touchStartPos;
+    if (delta.getLength() > 5.0f) {
+        m_hasMoved = true;
+    }
+
+    auto& state = ModState::get();
+    if (m_dragTarget == DragTarget::Button) {
+        state.buttonPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    } else if (m_dragTarget == DragTarget::Panel) {
+        state.windowPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    }
+}
+
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (m_dragTarget == DragTarget::Button && !m_hasMoved) {
+        togglePanel();
+    }
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
+
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
