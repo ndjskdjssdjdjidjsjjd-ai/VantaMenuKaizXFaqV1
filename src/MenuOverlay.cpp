@@ -507,5 +507,36 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
 
     return false;
 }
+void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
+    (void)event;
+    auto loc = this->convertTouchToNodeSpace(touch);
+    auto delta = loc - m_touchStartPos;
+    if (delta.getLength() > 6.0f) {
+        m_hasMoved = true;
+    }
 
-void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent*
+    auto& state = ModState::get();
+    if (m_dragTarget == DragTarget::Button) {
+        state.buttonPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    } else if (m_dragTarget == DragTarget::Panel) {
+        state.windowPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    }
+}
+
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (m_dragTarget == DragTarget::Button && !m_hasMoved) {
+        togglePanel();
+    }
+    m_dragTarget = DragTarget::None;
+}
+
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    m_dragTarget = DragTarget::None;
+}
+
