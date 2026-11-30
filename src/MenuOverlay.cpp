@@ -77,6 +77,276 @@ bool MenuOverlay::init() {
 
     return true;
 }
+void MenuOverlay::buildPanel() {
+    auto& state = ModState::get();
+
+    if (m_panel) {
+        m_panel->removeFromParentAndCleanup(true);
+        m_panel = nullptr;
+    }
+
+    m_panel = CCLayerColor::create({ 12, 11, 24, 252 }, PANEL_W, PANEL_H);
+    m_panel->ignoreAnchorPointForPosition(false);
+    m_panel->setAnchorPoint({ 0.5f, 0.5f });
+    m_panel->setPosition(state.windowPos);
+    m_panel->setVisible(state.menuOpen);
+
+    auto innerTint = CCLayerColor::create({ 22, 18, 40, 220 }, PANEL_W - 8.f, PANEL_H - 28.f);
+    innerTint->setPosition(ccp(4.f, 4.f));
+    m_panel->addChild(innerTint, 1);
+
+    auto border = CCDrawNode::create();
+    ccColor4F cyanEdge = { 0.30f, 0.92f, 1.00f, 0.96f };
+    ccColor4F magentaEdge = { 0.85f, 0.32f, 0.95f, 0.96f };
+    border->drawSegment(ccp(2.f, 2.f), ccp(PANEL_W - 2.f, 2.f), 1.6f, magentaEdge);
+    border->drawSegment(ccp(PANEL_W - 2.f, 2.f), ccp(PANEL_W - 2.f, PANEL_H - 2.f), 1.6f, cyanEdge);
+    border->drawSegment(ccp(PANEL_W - 2.f, PANEL_H - 2.f), ccp(2.f, PANEL_H - 2.f), 1.6f, magentaEdge);
+    border->drawSegment(ccp(2.f, PANEL_H - 2.f), ccp(2.f, 2.f), 1.6f, cyanEdge);
+    border->drawSegment(ccp(180.f, 50.f), ccp(180.f, PANEL_H - 26.f), 1.0f, { 0.45f, 0.45f, 0.85f, 0.45f });
+    m_panel->addChild(border, 10);
+
+    m_headerBar = CCNode::create();
+    m_headerBar->setContentSize({ PANEL_W - 6.f, 22.f });
+    m_headerBar->setPosition(ccp(3.f, PANEL_H - 25.f));
+
+    auto headerBg = CCLayerColor::create({ 56, 18, 98, 255 }, PANEL_W - 6.f, 22.f);
+    m_headerBar->addChild(headerBg);
+
+    auto headerAccent = CCLayerColor::create({ 0, 210, 255, 220 }, PANEL_W - 6.f, 2.f);
+    headerAccent->setPosition(ccp(0.f, 0.f));
+    m_headerBar->addChild(headerAccent, 1);
+
+    auto title = CCLabelBMFont::create("VANTAMENU  KAIZ x FAQ", "goldFont.fnt");
+    title->setScale(0.42f);
+    title->setPosition(ccp((PANEL_W - 6.f) * 0.5f, 11.5f));
+    m_headerBar->addChild(title, 2);
+    m_panel->addChild(m_headerBar, 2);
+
+    auto menu = CCMenu::create();
+    menu->setPosition(ccp(0.f, 0.f));
+    menu->setTouchPriority(-490);
+    m_panel->addChild(menu, 5);
+
+    auto addToggle = [&](const char* name, bool* target, float btnX, float y, float labelGap, float textScale, float btnScale = 0.24f) {
+        auto offSpr = ButtonSprite::create("OFF", 22, true, "bigFont.fnt", "GJ_button_06.png", 14.f, btnScale);
+        auto onSpr = ButtonSprite::create("ON", 22, true, "bigFont.fnt", "GJ_button_01.png", 14.f, btnScale);
+
+        auto toggler = CCMenuItemExt::createToggler(offSpr, onSpr, [target](CCMenuItemToggler* sender) {
+            *target = !sender->isToggled();
+        });
+        toggler->toggle(*target);
+        toggler->setPosition(ccp(btnX, y));
+        menu->addChild(toggler);
+
+        auto lbl = CCLabelBMFont::create(name, "chatFont.fnt");
+        lbl->setAnchorPoint({ 0.f, 0.5f });
+        lbl->setScale(textScale);
+        lbl->setPosition(ccp(btnX + labelGap, y));
+        m_panel->addChild(lbl, 4);
+    };
+
+    // Left column toggles (cleanly spaced by 19px)
+    addToggle("Noclip", &state.noclip, 26.f, 215.f, 18.f, 0.40f);
+    addToggle("No Orb Death", &state.noOrbDeath, 26.f, 196.f, 18.f, 0.40f);
+    addToggle("Unlock Icons", &state.unlockIcons, 26.f, 177.f, 18.f, 0.40f);
+    addToggle("Copy Level", &state.copyLevel, 26.f, 158.f, 18.f, 0.40f);
+    addToggle("Auto Song DL", &state.autoSongDownload, 26.f, 139.f, 18.f, 0.40f);
+    addToggle("Cheat Dot", &state.cheatIndicator, 26.f, 120.f, 18.f, 0.40f);
+
+    // Right top section: Hitbox & Clicks
+    auto hbHeader = CCLabelBMFont::create("[ HITBOX & CLICKS ]", "goldFont.fnt");
+    hbHeader->setAnchorPoint({ 0.f, 0.5f });
+    hbHeader->setScale(0.34f);
+    hbHeader->setPosition(ccp(190.f, 215.f));
+    m_panel->addChild(hbHeader, 4);
+
+    addToggle("Hitbox Trail", &state.hitboxTrail, 194.f, 196.f, 18.f, 0.40f);
+    addToggle("Trail On Death", &state.trailOnDeath, 194.f, 177.f, 18.f, 0.40f);
+    addToggle("Click Hold", &state.clickHold, 194.f, 158.f, 18.f, 0.40f);
+    addToggle("Hold Click", &state.holdClick, 194.f, 139.f, 18.f, 0.40f);
+
+    // Right middle section: Macro Bot
+    auto macroHeader = CCLabelBMFont::create("[ MACRO BOT ]", "goldFont.fnt");
+    macroHeader->setAnchorPoint({ 0.f, 0.5f });
+    macroHeader->setScale(0.34f);
+    macroHeader->setPosition(ccp(190.f, 120.f));
+    m_panel->addChild(macroHeader, 4);
+
+    auto recSpr = ButtonSprite::create("Rec", 26, true, "bigFont.fnt", "GJ_button_06.png", 14.f, 0.24f);
+    auto recBtn = CCMenuItemExt::createSpriteExtra(recSpr, [this](auto) {
+        auto& st = ModState::get();
+        st.macroRecording = !st.macroRecording;
+        if (st.macroRecording) {
+            st.macroPlaying = false;
+            st.macroEvents.clear();
+            st.macroElapsed = 0.0;
+            st.macroCursor = 0;
+        }
+        refreshLabels();
+    });
+    recBtn->setPosition(ccp(202.f, 99.f));
+    menu->addChild(recBtn);
+
+    auto playSpr = ButtonSprite::create("Play", 28, true, "bigFont.fnt", "GJ_button_01.png", 14.f, 0.24f);
+    auto playBtn = CCMenuItemExt::createSpriteExtra(playSpr, [this](auto) {
+        auto& st = ModState::get();
+        st.macroRecording = false;
+        st.macroPlaying = !st.macroPlaying;
+        st.macroElapsed = 0.0;
+        st.macroCursor = 0;
+        refreshLabels();
+    });
+    playBtn->setPosition(ccp(242.f, 99.f));
+    menu->addChild(playBtn);
+
+    auto clrSpr = ButtonSprite::create("Clr", 26, true, "bigFont.fnt", "GJ_button_04.png", 14.f, 0.24f);
+    auto clrBtn = CCMenuItemExt::createSpriteExtra(clrSpr, [this](auto) {
+        auto& st = ModState::get();
+        st.macroRecording = false;
+        st.macroPlaying = false;
+        st.macroEvents.clear();
+        st.macroElapsed = 0.0;
+        st.macroCursor = 0;
+        refreshLabels();
+    });
+    clrBtn->setPosition(ccp(282.f, 99.f));
+    menu->addChild(clrBtn);
+
+    m_spLabel = CCLabelBMFont::create("M:0", "chatFont.fnt");
+    m_spLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_spLabel->setScale(0.37f);
+    m_spLabel->setPosition(ccp(308.f, 99.f));
+    m_panel->addChild(m_spLabel, 4);
+
+    // HUD toggles row
+    addToggle("FPS", &state.showFpsLabel, 26.f, 99.f, 16.f, 0.37f, 0.22f);
+    addToggle("CPS", &state.showCpsLabel, 82.f, 99.f, 16.f, 0.37f, 0.22f);
+    addToggle("Acc", &state.showNoclipAccLabel, 138.f, 99.f, 16.f, 0.37f, 0.22f);
+
+    auto addNumberInput = [&](int tag, const char* placeholder, float x, float y, float w, CCTextInputNode** outInput) {
+        auto boxBg = CCLayerColor::create({ 32, 24, 56, 255 }, w, 15.f);
+        boxBg->ignoreAnchorPointForPosition(false);
+        boxBg->setAnchorPoint({ 0.5f, 0.5f });
+        boxBg->setPosition(ccp(x, y));
+        m_panel->addChild(boxBg, 3);
+
+        auto input = CCTextInputNode::create(w, 16.f, placeholder, "bigFont.fnt");
+        input->setPosition(ccp(x, y));
+        input->setScale(0.38f);
+        input->setAllowedChars("0123456789");
+        input->setMaxLabelLength(4);
+        input->setDelegate(this);
+        input->setTag(tag);
+        input->setTouchPriority(-600);
+        m_panel->addChild(input, 7);
+        *outInput = input;
+    };
+
+    // Trail frames row
+    m_trailMaxLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_trailMaxLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_trailMaxLabel->setScale(0.38f);
+    m_trailMaxLabel->setPosition(ccp(14.f, 78.f));
+    m_panel->addChild(m_trailMaxLabel, 4);
+    addNumberInput(1, "240", 146.f, 78.f, 44.f, &m_trailMaxInput);
+    m_trailMaxInput->setString(fmt::format("{}", state.maxTrailFrames).c_str());
+
+    // Color inputs row (evenly aligned across x = 14..364)
+    m_outColLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_outColLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_outColLabel->setScale(0.37f);
+    m_outColLabel->setPosition(ccp(14.f, 58.f));
+    m_panel->addChild(m_outColLabel, 4);
+    addNumberInput(3, "1-8", 104.f, 58.f, 24.f, &m_outColInput);
+    m_outColInput->setString(fmt::format("{}", state.hitboxColorIdx + 1).c_str());
+
+    m_inColLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_inColLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_inColLabel->setScale(0.37f);
+    m_inColLabel->setPosition(ccp(134.f, 58.f));
+    m_panel->addChild(m_inColLabel, 4);
+    addNumberInput(4, "1-8", 226.f, 58.f, 24.f, &m_inColInput);
+    m_inColInput->setString(fmt::format("{}", state.holdHitboxColorIdx + 1).c_str());
+
+    m_trailColLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_trailColLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_trailColLabel->setScale(0.37f);
+    m_trailColLabel->setPosition(ccp(256.f, 58.f));
+    m_panel->addChild(m_trailColLabel, 4);
+    addNumberInput(2, "1-8", 348.f, 58.f, 24.f, &m_trailColInput);
+    m_trailColInput->setString(fmt::format("{}", state.trailColorIdx + 1).c_str());
+
+    // Stepper row (3 evenly spaced groups: x 24..116, 142..234, 260..352)
+    auto addStepper = [&](float minusX, float plusX, float y, CCLabelBMFont** outLbl, auto onMinus, auto onPlus) {
+        auto minusSpr = ButtonSprite::create("-", 14, true, "bigFont.fnt", "GJ_button_06.png", 12.f, 0.25f);
+        auto plusSpr = ButtonSprite::create("+", 14, true, "bigFont.fnt", "GJ_button_01.png", 12.f, 0.25f);
+
+        auto minusBtn = CCMenuItemExt::createSpriteExtra(minusSpr, [this, onMinus](auto) {
+            onMinus();
+            refreshLabels();
+        });
+        minusBtn->setPosition(ccp(minusX, y));
+        menu->addChild(minusBtn);
+
+        *outLbl = CCLabelBMFont::create("", "chatFont.fnt");
+        (*outLbl)->setScale(0.38f);
+        (*outLbl)->setPosition(ccp((minusX + plusX) * 0.5f, y));
+        m_panel->addChild(*outLbl, 4);
+
+        auto plusBtn = CCMenuItemExt::createSpriteExtra(plusSpr, [this, onPlus](auto) {
+            onPlus();
+            refreshLabels();
+        });
+        plusBtn->setPosition(ccp(plusX, y));
+        menu->addChild(plusBtn);
+    };
+
+    addStepper(24.f, 116.f, 36.f, &m_speedValLabel,
+        [&]() { state.speed = std::max(0.1f, std::round((state.speed - 0.1f) * 10.f) / 10.f); },
+        [&]() { state.speed = std::min(5.0f, std::round((state.speed + 0.1f) * 10.f) / 10.f); }
+    );
+    addStepper(142.f, 234.f, 36.f, &m_fpsValLabel,
+        [&]() {
+            state.fpsBypassEnabled = true;
+            state.targetFps = std::max(30, state.targetFps - 30);
+            applyFpsSetting();
+        },
+        [&]() {
+            state.fpsBypassEnabled = true;
+            state.targetFps = std::min(360, state.targetFps + 30);
+            applyFpsSetting();
+        }
+    );
+    addStepper(260.f, 352.f, 36.f, &m_respawnValLabel,
+        [&]() { state.respawnTime = std::max(0.0f, std::round((state.respawnTime - 0.1f) * 10.f) / 10.f); },
+        [&]() { state.respawnTime = std::min(5.0f, std::round((state.respawnTime + 0.1f) * 10.f) / 10.f); }
+    );
+
+    // Bottom bar: fixed inside y = 14, never overflowing right edge
+    m_themeValLabel = CCLabelBMFont::create("", "chatFont.fnt");
+    m_themeValLabel->setAnchorPoint({ 0.f, 0.5f });
+    m_themeValLabel->setScale(0.37f);
+    m_themeValLabel->setPosition(ccp(14.f, 14.f));
+    m_panel->addChild(m_themeValLabel, 4);
+
+    auto themeSpr = ButtonSprite::create("Theme", 44, true, "bigFont.fnt", "GJ_button_05.png", 12.f, 0.23f);
+    auto themeBtn = CCMenuItemExt::createSpriteExtra(themeSpr, [this](auto) {
+        cycleTheme();
+        refreshLabels();
+    });
+    themeBtn->setPosition(ccp(236.f, 14.f));
+    menu->addChild(themeBtn);
+
+    auto imgSpr = ButtonSprite::create("Custom BG", 52, true, "bigFont.fnt", "GJ_button_02.png", 12.f, 0.23f);
+    auto imgBtn = CCMenuItemExt::createSpriteExtra(imgSpr, [this](auto) {
+        openCustomImagePicker();
+    });
+    imgBtn->setPosition(ccp(322.f, 14.f));
+    menu->addChild(imgBtn);
+
+    refreshLabels();
+    this->addChild(m_panel, 101);
+}
 
 void MenuOverlay::buildPanel() {
     auto& state = ModState::get();
