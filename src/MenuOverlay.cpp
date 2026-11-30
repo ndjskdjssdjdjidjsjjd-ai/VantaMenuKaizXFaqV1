@@ -128,7 +128,7 @@ void MenuOverlay::buildPanel() {
 
     auto menu = CCMenu::create();
     menu->setPosition(ccp(0.f, 0.f));
-    menu->setTouchPriority(-510);
+    menu->setTouchPriority(-490);
     m_panel->addChild(menu, 5);
 
     auto addToggle = [&](const char* name, bool* target, float x, float y, float labelGap, float textScale, float btnScale = 0.25f) {
