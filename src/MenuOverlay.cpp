@@ -498,8 +498,49 @@ bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
         CCRect headerRect = m_headerBar->boundingBox();
         headerRect.origin.y -= 4.f;
         headerRect.size.height += 8.f;
-        if (headerRect.containsPoint(localInPanel)) {
+                if (headerRect.containsPoint(localInPanel)) {
             m_dragTarget = DragTarget::Panel;
             m_nodeStartPos = m_panel->getPosition();
             return true;
-        
+        }
+    }
+
+    return false;
+}
+
+void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
+    (void)event;
+    if (m_dragTarget == DragTarget::None) return;
+
+    auto loc = this->convertTouchToNodeSpace(touch);
+    auto delta = loc - m_touchStartPos;
+    if (delta.getLength() > 5.0f) {
+        m_hasMoved = true;
+    }
+
+    auto& state = ModState::get();
+    if (m_dragTarget == DragTarget::Button) {
+        state.buttonPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    } else if (m_dragTarget == DragTarget::Panel) {
+        state.windowPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    }
+}
+
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (m_dragTarget == DragTarget::Button && !m_hasMoved) {
+        togglePanel();
+    }
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
+
+void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
