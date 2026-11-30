@@ -534,9 +534,74 @@ void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
     m_dragTarget = DragTarget::None;
 }
 
+bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
+    (void)event;
+    if (Mod::get()->getSettingValue<bool>("hide-menu-both-ways")) return false;
+
+    auto loc = this->convertTouchToNodeSpace(touch);
+    m_touchStartPos = loc;
+    m_hasMoved = false;
+    m_dragTarget = DragTarget::None;
+
+    if (m_toggleBtn && m_toggleBtn->isVisible()) {
+        CCPoint btnPos = m_toggleBtn->getPosition();
+        float dx = loc.x - btnPos.x;
+        float dy = loc.y - btnPos.y;
+        if ((dx * dx + dy * dy) <= (28.f * 28.f)) {
+            m_dragTarget = DragTarget::Button;
+            m_nodeStartPos = btnPos;
+            return true;
+        }
+    }
+
+    if (m_panel && m_panel->isVisible() && m_headerBar) {
+        CCPoint localInPanel = m_panel->convertToNodeSpace(loc);
+        CCRect headerRect = m_headerBar->boundingBox();
+        headerRect.origin.y -= 4.f;
+        headerRect.size.height += 8.f;
+        if (headerRect.containsPoint(localInPanel)) {
+            m_dragTarget = DragTarget::Panel;
+            m_nodeStartPos = m_panel->getPosition();
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
+    (void)event;
+    if (m_dragTarget == DragTarget::None) return;
+
+    auto loc = this->convertTouchToNodeSpace(touch);
+    auto delta = loc - m_touchStartPos;
+    if (delta.getLength() > 5.0f) {
+        m_hasMoved = true;
+    }
+
+    auto& state = ModState::get();
+    if (m_dragTarget == DragTarget::Button) {
+        state.buttonPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    } else if (m_dragTarget == DragTarget::Panel) {
+        state.windowPos = m_nodeStartPos + delta;
+        clampPositionsToScreen();
+    }
+}
+
+void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
+    (void)touch;
+    (void)event;
+    if (m_dragTarget == DragTarget::Button && !m_hasMoved) {
+        togglePanel();
+    }
+    m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
+}
+
 void MenuOverlay::ccTouchCancelled(CCTouch* touch, CCEvent* event) {
     (void)touch;
     (void)event;
     m_dragTarget = DragTarget::None;
+    m_hasMoved = false;
 }
-
