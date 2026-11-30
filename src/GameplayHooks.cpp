@@ -20,6 +20,11 @@ namespace {
             pl->addChild(HitboxTrail::create(), 9999);
         }
     }
+
+    bool isPlayerTwo(PlayerObject* player) {
+        auto* pl = PlayLayer::get();
+        return pl && player && pl->m_player2 && player == pl->m_player2;
+    }
 }
 
 class $modify(MyPlayLayer, PlayLayer) {
@@ -74,6 +79,10 @@ class $modify(MyPlayLayer, PlayLayer) {
             state.recordFrame(m_player1->m_isDead);
         }
 
+        if (state.macroRecording) {
+            state.macroElapsed += static_cast<double>(dt);
+        }
+
         if (state.macroPlaying && !state.macroEvents.empty()) {
             state.macroElapsed += static_cast<double>(dt);
             while (state.macroCursor < state.macroEvents.size() &&
@@ -91,6 +100,7 @@ class $modify(MyPlayLayer, PlayLayer) {
             }
             if (state.macroCursor >= state.macroEvents.size()) {
                 state.macroPlaying = false;
+                state.macroCursor = 0;
             }
         }
     }
@@ -102,7 +112,7 @@ class $modify(MyPlayerObject, PlayerObject) {
         state.clickTimestamps.push_back(nowSeconds());
 
         if (state.macroRecording) {
-            state.macroEvents.push_back({ state.macroElapsed, true, false });
+            state.macroEvents.push_back({ state.macroElapsed, true, isPlayerTwo(this) });
         }
 
         return PlayerObject::pushButton(button);
@@ -115,7 +125,7 @@ class $modify(MyPlayerObject, PlayerObject) {
         }
 
         if (state.macroRecording) {
-            state.macroEvents.push_back({ state.macroElapsed, false, false });
+            state.macroEvents.push_back({ state.macroElapsed, false, isPlayerTwo(this) });
         }
 
         return PlayerObject::releaseButton(button);
