@@ -509,17 +509,12 @@ void MenuOverlay::ccTouchMoved(CCTouch* touch, CCEvent* event) {
     if (s_activeDrag == ActiveDrag::Button) {
         state.buttonPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
-        if (s_activeDrag == ActiveDrag::Button && !m_hasMoved) {
-            
+    } else if (s_activeDrag == ActiveDrag::Panel) {
         state.windowPos = m_nodeStartPos + delta;
         clampPositionsToScreen();
     }
 }
 
-void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
-    (void)touch;
-    (void)event;
-    if (s_activeD
 void MenuOverlay::ccTouchEnded(CCTouch* touch, CCEvent* event) {
     (void)touch;
     (void)event;
