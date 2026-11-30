@@ -377,14 +377,14 @@ void MenuOverlay::refreshLabels() {
     if (m_speedValLabel) m_speedValLabel->setString(fmt::format("{:.1f}x", state.speed).c_str());
     if (m_fpsValLabel) m_fpsValLabel->setString(fmt::format("{}fps", state.targetFps).c_str());
     if (m_respawnValLabel) m_respawnValLabel->setString(fmt::format("R:{:.1f}s", state.respawnTime).c_str());
-    if (m_trailMaxLabel) m_trailMaxLabel->setString(fmt::format("Trail Frames: {}/1000", state.maxTrailFrames).c_str());
+        if (m_themeValLabel) {
+        auto theme = Mod::get()->getSettingValue<std::string>("bg-theme");
+        m_themeValLabel->setString(fmt::format("BG: {}", theme).c_str());
+    }
+}
 
-    if (m_outColLabel) {
-        m_outColLabel->setString(fmt::format("Box:{}", presets[state.hitboxColorIdx].name).c_str());
-    bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
-    (void)event;
-    if (Mod::get()->getSettingValue<bool>("hide-menu-both-ways")) return false;
-
+bool MenuOverlay::ccTouchBegan(CCTouch* touch, CCEvent* event) {
+    
     auto loc = this->convertTouchToNodeSpace(touch);
     m_touchStartPos = loc;
     m_hasMoved = false;
